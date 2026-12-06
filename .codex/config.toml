@@ -1,0 +1,10 @@
+# CITYZERO project settings. Model, reasoning, provider, permissions and sandbox
+# settings deliberately remain inherited from the parent session.
+[features]
+multi_agent = true
+
+[agents]
+enabled = true
+# Counts spawned agents only; the primary session is excluded.
+# Managed policy and the running host's capacity still take precedence.
+max_concurrent_threads_per_session = 5
