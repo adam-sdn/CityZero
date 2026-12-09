@@ -2,8 +2,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { RUNTIME_AGENT_KINDS, type CityState, type SimulationApiResponse, type SimulationCommand, type SnapshotResponse } from '../src/contracts';
 
 async function openCity(page: Page) {
+  // Preserve the original laboratory acceptance cases explicitly. Leeds has its
+  // own real-renderer tests; this fixture does not masquerade as geographic data.
+  const fixture = await (await page.request.get('/api/simulation?geography=schematic')).json() as SnapshotResponse;
+  expect(fixture.ok).toBe(true);
+  await page.addInitScript((runId) => sessionStorage.setItem('cityzero:run-id', runId), fixture.state.runId);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'City command centre', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Simulation schematic', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Run simulation', exact: true })).toBeEnabled();
 }
 

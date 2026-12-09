@@ -10,7 +10,9 @@ import {
   type Priority,
   type ResourceKind,
   type RuntimeAgentKind,
+  type Road,
 } from "../contracts";
+import { buildGeographicContext, geographicSourceFeatureIds, validateGeographicAction } from '../geospatial';
 
 /** These are local heuristic policies, not a configured language-model service. */
 export const COORDINATION_MODE = "local-deterministic" as const;
@@ -95,6 +97,26 @@ function availableResources(state: CityState, kind: ResourceKind, targetId?: str
       || compareIds(a, b));
 }
 
+/** Read-only feasibility, not a route allocation: engine rechecks and selects the
+ * actual corridor at commit. Include multi-hop links, matching its capacity and
+ * closure preconditions without importing or mutating the simulation engine. */
+function hasAlternateCorridor(state: CityState, disrupted: Road): boolean {
+  const queue = [disrupted.fromDistrictId];
+  const visited = new Set(queue);
+  for (let index = 0; index < queue.length; index++) {
+    const current = queue[index];
+    for (const road of state.roads) {
+      if (road.id === disrupted.id || road.status === "blocked" || road.load >= road.capacity) continue;
+      const neighbour = road.fromDistrictId === current ? road.toDistrictId
+        : road.toDistrictId === current ? road.fromDistrictId : undefined;
+      if (!neighbour) continue;
+      if (neighbour === disrupted.toDistrictId) return true;
+      if (!visited.has(neighbour)) { visited.add(neighbour); queue.push(neighbour); }
+    }
+  }
+  return false;
+}
+
 function proposal(
   state: CityState,
   agentId: RuntimeAgentKind,
@@ -105,27 +127,28 @@ function proposal(
   expectedImpact: string,
 ): ActionProposal | undefined {
   const resourceKind = RESOURCE_FOR_ACTION[kind];
-  const resource = resourceKind ? availableResources(state, resourceKind, targetId)[0] : undefined;
-  if (resourceKind && !resource) return undefined;
-  return {
+  const sourceFeatureIds = geographicSourceFeatureIds(state, kind, targetId);
+  const candidate = (resourceIds: string[]): ActionProposal => ({
     id: identity("proposal", state, agentId, `${kind}:${targetId}`),
-    runId: state.runId,
-    expectedRevision: state.revision,
-    agentId,
-    kind,
-    targetId,
-    resourceIds: resource ? [resource.id] : [],
-    priority,
-    reason,
+    runId: state.runId, expectedRevision: state.revision, agentId, kind, targetId,
+    resourceIds, priority,
+    reason: sourceFeatureIds.length ? `${reason} Mapped source context: ${sourceFeatureIds.join(', ')}.` : reason,
     expectedImpact,
-  };
+    ...(sourceFeatureIds.length ? { sourceFeatureIds } : {}),
+  });
+  const resource = resourceKind ? availableResources(state, resourceKind, targetId)
+    .find(unit => !validateGeographicAction(state, candidate([unit.id]))) : undefined;
+  if (resourceKind && !resource) return undefined;
+  const result = candidate(resource ? [resource.id] : []);
+  return validateGeographicAction(state, result) ? undefined : result;
 }
 
-function localPolicy(state: CityState, agentId: RuntimeAgentKind): AgentReport {
-  const flooded = state.districts.filter((district) => district.floodLevel >= 15)
+function localPolicy(state: CityState, agentId: RuntimeAgentKind, geographicObservations: string[]): AgentReport {
+  const flooded = state.districts.filter((district) => district.floodLevel >= 15
+    && (!state.geography || state.geography.responseZones.some(zone => zone.simulationDistrictId === district.id && zone.floodPolygons?.length)))
     .sort((a, b) => b.floodLevel - a.floodLevel || compareIds(a, b));
   const activeFloods = state.incidents.filter((incident) => incident.status === "active");
-  const observations: string[] = [];
+  const observations: string[] = [...geographicObservations];
   let dependencies: AgentDependency[] = [];
   const proposals: ActionProposal[] = [];
   const add = (value: ActionProposal | undefined) => { if (value) proposals.push(value); };
@@ -147,7 +170,8 @@ function localPolicy(state: CityState, agentId: RuntimeAgentKind): AgentReport {
       break;
     }
     case "transport": {
-      const disrupted = state.roads.filter((road) => road.status !== "open" || road.congestion >= 75)
+      const disrupted = state.roads.filter((road) => (road.status !== "open" || road.congestion >= 75)
+        && (!state.geography || geographicSourceFeatureIds(state, road.status === 'open' ? 'reroute' : 'clear_road', road.id).length > 0))
         .sort((a, b) => Number(b.status === "blocked") - Number(a.status === "blocked")
           || b.congestion - a.congestion || compareIds(a, b));
       const floodAt = (districtId: string) => state.districts.find((district) => district.id === districtId)?.floodLevel ?? 0;
@@ -165,13 +189,10 @@ function localPolicy(state: CityState, agentId: RuntimeAgentKind): AgentReport {
         `${clearable.name} is ${clearable.status}; endpoint flooding is below the unsafe-clearance threshold.`,
         "Restore road access with one repair crew, subject to the engine's current safety checks."));
       if (!proposals.length) {
-        const reroutable = disrupted.find((road) => road.status !== "blocked"
-          && state.roads.some((alternate) => alternate.id !== road.id && alternate.status !== "blocked"
-            && alternate.load < alternate.capacity
-            && ((alternate.fromDistrictId === road.fromDistrictId && alternate.toDistrictId === road.toDistrictId)
-              || (alternate.toDistrictId === road.fromDistrictId && alternate.fromDistrictId === road.toDistrictId))));
+        const reroutable = disrupted.find((road) => road.status !== "blocked" && road.load > 0
+          && hasAlternateCorridor(state, road));
         if (reroutable) add(proposal(state, agentId, "reroute", reroutable.id, 2,
-          `${reroutable.name} is under pressure and has a parallel nonblocked road with spare capacity.`,
+          `${reroutable.name} is under pressure and has a connected nonblocked alternate corridor with spare capacity.`,
           "Reduce demand on the stressed link by redistributing traffic; no repair crew is consumed."));
       }
       if (disrupted.length && !proposals.length) observations.push("Waiting for safe access, an alternate route or an available repair crew; no unsafe clearance was proposed.");
@@ -194,7 +215,8 @@ function localPolicy(state: CityState, agentId: RuntimeAgentKind): AgentReport {
       break;
     }
     case "healthcare": {
-      const hospitals = state.facilities.filter((facility) => facility.kind === "hospital")
+      const hospitals = state.facilities.filter((facility) => facility.kind === "hospital"
+        && (!state.geography || state.geography.facilityLinks.some(link => link.simulationFacilityId === facility.id && link.verified && link.sourceFeatureId)))
         .sort((a, b) => b.load / Math.max(1, b.capacity) - a.load / Math.max(1, a.capacity) || compareIds(a, b));
       const offline = hospitals.filter((hospital) => hospital.status === "offline");
       observations.push(`${offline.length} hospital(s) are offline; ${hospitals.reduce((sum, hospital) => sum + hospital.load, 0)} beds are currently occupied.`,
@@ -286,8 +308,8 @@ async function requestProvider(
   }
 }
 
-async function investigate(state: CityState, agentId: RuntimeAgentKind, options: CoordinationOptions): Promise<Investigation> {
-  const report = localPolicy(state, agentId);
+async function investigate(state: CityState, agentId: RuntimeAgentKind, options: CoordinationOptions, geographicObservations: string[]): Promise<Investigation> {
+  const report = localPolicy(state, agentId, geographicObservations);
   const provider = options.providers?.[agentId] ?? options.provider;
   if (!provider) return { report, candidates: report.proposals.map((value) => ({ proposal: value, reassignResource: true })) };
 
@@ -330,7 +352,8 @@ async function investigate(state: CityState, agentId: RuntimeAgentKind, options:
  * The simulation remains the final authority for legality and actual application.
  */
 export async function coordinateAgents(state: CityState, options: CoordinationOptions = {}): Promise<CoordinationResult> {
-  const investigations = await Promise.all(RUNTIME_AGENT_KINDS.map((agent) => investigate(state, agent, options)));
+  const geographicObservations = state.geography ? buildGeographicContext(state).observations : [];
+  const investigations = await Promise.all(RUNTIME_AGENT_KINDS.map((agent) => investigate(state, agent, options, geographicObservations)));
   const activities: AgentActivity[] = [];
   const proposals: ActionProposal[] = [];
   const reserved = new Set<string>();
@@ -396,7 +419,8 @@ export async function coordinateAgents(state: CityState, options: CoordinationOp
     }
     const resourceKind = RESOURCE_FOR_ACTION[value.kind];
     if (candidate.reassignResource && resourceKind) {
-      const resource = availableResources(state, resourceKind, value.targetId).find((unit) => !reserved.has(unit.id));
+      const resource = availableResources(state, resourceKind, value.targetId).find((unit) => !reserved.has(unit.id)
+        && !validateGeographicAction(state, { ...value, resourceIds: [unit.id] }));
       if (resource) value.resourceIds = [resource.id];
       else issue = `No unreserved ${resourceKind} remains after higher-priority coordination.`;
     }

@@ -1,0 +1,16 @@
+{
+  "generator": "generate-index.py v2",
+  "recipeSha256": "ada201081d70a10d1fcb24cdc38fb5975cdfa9225ef885f2c528eb8b6f8abef6",
+  "inputSha256": {
+    "leeds-boundary": "dcdd6be4755172878aed357755219146fb312cc2fb12c47bc375deb6e61fbbb1",
+    "roads": "41820cf59e0f91862a977f2d839b9a6665d6f0bd39cd7d9e9adee9fcb1b4ba58",
+    "facilities": "8857b621dbf7dd36bbe9a946c6f526af45ade62f7fd3f8b85410449174d7b1fa",
+    "water": "65227d84c3179ee0f6ba4bb2185fc36a63fa39ae10aa8cd311ca757d586718f6"
+  },
+  "geography": "OSM source geometry; ONS borough clip",
+  "operationalModel": "Six synthetic response sectors; synthetic corridor aggregates, capacities, resources and utility sites. Source links are not a verified navigable road routing graph.",
+  "floodModel": "Hypothetical 350m projected EPSG27700 lateral buffer of acquired named Aire/canal geometry intersected with sectors. Not EA risk, observed flooding, return period or hydraulic prediction.",
+  "hospitalMatching": "Exact named OSM hospital feature plus same response-sector membership; no nearest-asset substitution",
+  "links": 240,
+  "verifiedHospitals": 2
+}

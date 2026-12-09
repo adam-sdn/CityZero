@@ -2,13 +2,18 @@
 
 ## Current scope
 
-The user has authorised **Milestone 1: CITYZERO simulation foundation**. Implement
-the deterministic city/infrastructure/flood engine, five local runtime specialist
-agents, command centre and independent tests described in `docs/MILESTONE_1_PLAN.md`.
-Use the agreed TypeScript contracts and Next.js/React modular application. The
-orchestrator may make routine engineering decisions, coordinate fixes and run local
-services/tests. Preserve unrelated files and configurations. Paid integrations,
-external deployment, destructive actions and major scope changes require approval.
+The user authorises the demonstration-ready CITYZERO goal and its permanent visual
+identity. The latest approved objective additionally grounds the platform in actual
+Leeds public geography with reproducible ingestion and MapLibre 3D. See
+`docs/geospatial/LEEDS_PLAN.md` and `docs/geospatial/DATA_SOURCES.md`; free bounded
+public downloads are authorised. Real geography, height estimates and synthetic
+operational networks must remain visibly distinct. Milestone 1 remains accepted historical work. Current work extends the
+existing deterministic platform with reproducible Cascade Mode, reliability fixes,
+and a coherent map-centred urban editorial Swiss command centre. See `docs/V2_PLAN.md`,
+`docs/DESIGN_SYSTEM.md`, the product brief and current team status. Preserve existing
+contracts except coordinated additive changes; do not repeat accepted work without
+new evidence. External LLM services, costs, external deployment, destructive changes
+and GitHub pushes require explicit approval.
 
 ## Chief engineering orchestrator
 
@@ -117,3 +122,57 @@ the installed Codex strict-config check when available and report any loading or
 runtime checks that could not be performed. For Milestone 1, run `npm test`,
 `npm run typecheck`, `npm run build` and the end-to-end quality gate documented in
 `docs/MILESTONE_1_PLAN.md`. Acceptance requires verified behaviour, not code alone.
+
+## Role-based skill assignments
+
+Skills live under `.agents/skills/<name>/SKILL.md`. Each specialist's
+`developer_instructions` explicitly assigns the relevant skills and task triggers.
+Read the applicable skill before use and its required supporting resources relative
+to its own directory. Skills supplement ownership and acceptance criteria; they do
+not grant permission, expand scope, change models or authorise unrelated edits.
+
+| Role | Assigned skills and use |
+| --- | --- |
+| Chief engineering orchestrator | `cityzero-resume` when invoked to resume approved work; delegate design skills according to this table and collect verification evidence |
+| Systems architect | `ux-state-machine` for shared UI state contracts; `ui-ux-pro-max` for design-system/accessibility architecture; `better-layout` for responsive boundaries |
+| AI engineer | `ux-state-machine` for human-visible AI action/request states; `ui-ux-pro-max` when specifying AI feedback UX |
+| Simulation engineer | `ux-state-machine` for observable simulation/incident states; `ui-ux-pro-max` when specifying resource/severity/timeline presentation |
+| Frontend engineer | `frontend-design`, `ui-ux-pro-max`, `better-layout`, `ux-state-machine`, `apple-design`, `better-motion` for their respective design, UX, layout, state and motion tasks; `high-end-visual-design` only on explicit opt-in |
+| QA engineer | Independently review relevant state, UX, layout and motion requirements using the same skills; `frontend-design` against the assigned brief and `high-end-visual-design` only for an explicitly requested aesthetic |
+
+Apply user requirements, repository scope, accessibility and existing product
+conventions before stylistic defaults. These skills have conflicting preferences
+about typography, decorative treatments and motion: choose one coherent direction
+for each assigned task, record meaningful tradeoffs, and do not stack contradictory
+recipes. `high-end-visual-design` retains its explicit opt-in restriction. Do not
+animate every state or replace established fonts merely because a skill suggests it.
+
+UX State Machine's required upstream checklist is vendored at its referenced path
+inside `.agents/skills/ux-state-machine/runtime/capabilities/coding/checklists/`.
+The earlier approval-service usage limit has cleared; all required state resources
+are now local. Do not invent validation evidence from merely installing a skill.
+
+## Permanent CITYZERO visual identity and acceptance gate
+
+The visual identity is a product requirement for all future frontend work. Read
+`docs/DESIGN_SYSTEM.md` and `docs/PRODUCT_BRIEF.md` before changing an interface.
+The current direction is urban editorial Swiss: white and off-white paper surfaces,
+charcoal ink, hairline dividers and sparse chartreuse `#B4E816`, with sharp corners
+and no card shadows. Keep the map the centrepiece and retain its separate, dark
+geographic palette for legibility. Use the user's type stacks and medium-weight,
+tightly tracked headings. Do not restore the former navy/teal Liquid Glass theme
+unless the user changes direction. Avoid generic SaaS and marketing layouts.
+Purposeful motion must respect reduced motion and never interfere with operations.
+Accessibility takes precedence over decoration.
+
+Frontend must actively read/use `frontend-design` and `ui-ux-pro-max` for major UI
+work, plus `web-design-guidelines` and `vercel-react-best-practices` as applicable.
+QA must read/use `web-design-guidelines` and `vercel-react-best-practices` when
+reviewing major interfaces. Paths: `.agents/skills/web-design-guidelines/SKILL.md`
+and `.agents/skills/react-best-practices/SKILL.md` (the latter's declared skill name
+is `vercel-react-best-practices`). Follow bundled references, not guessed paths.
+Every major interface requires independent functional, accessibility and identity
+review, screenshot inspection on desktop and narrow screens when available, and
+correction of material inconsistencies before visual acceptance. Record actual
+skill reads, screenshots and unverified checks in reports. Working controls alone
+do not establish visual completion. Only the orchestrator accepts the milestone.

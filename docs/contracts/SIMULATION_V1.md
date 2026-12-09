@@ -155,3 +155,43 @@ domain checks. A full simulation/AI/API/UI integration check remains required.
 
 Coordinate any field/enum change with every consumer before editing this source.
 The orchestrator owns integration and approval; only one writer edits shared contracts.
+
+
+## Additive Cascade Mode command (V2)
+
+`{ id, runId, expectedRevision, type: "cascade" }` uses the same strict context,
+unknown-field rejection, idempotency and stale-revision rules as existing commands.
+No caller-provided topology, severity or effect payload is accepted. Simulation
+owns a versioned fixed simultaneous critical flood preset (Northbank and East
+Market), one shared wave and one command admission; facilities, resources,
+incidents and events retain existing shapes. Existing flood behaviour is preserved.
+Application auto-coordinates all five policies after a running cascade command;
+paused/ready runs can be explicitly coordinated. Engine remains final action
+validator and sole authoritative state writer. UI displays committed results only.
+
+
+## Optional Leeds geographic context
+
+GET creation accepts geography=leeds or schematic; omitted retains the schematic
+API default for existing callers. The UI explicitly requests Leeds for new runs.
+An existing run may enable geography with the context/idempotency-validated
+`enable_leeds` command. Reset preserves the selected geographic context; enabling
+cannot silently transform a schematic flood that lies outside mapped river scope.
+
+CityState.geography contains a bounded source-pinned index of six synthetic
+response sectors, at most16real source segments per synthetic road aggregate and
+source-matched hospital IDs. It is not a full GIS snapshot or a verified navigable
+road network. Optional action.sourceFeatureIds accepts at most16unique bounded
+source IDs. Transport/medical proposals must supply exactly the current allowed
+IDs; the engine rechecks geometry/coverage/access and fingerprints the IDs for
+retry identity. Unknown coverage is not assumed safe. Other synthetic actions
+cannot impersonate verified assets using arbitrary source IDs.
+
+The operational flood footprint is a documented hypothetical350m buffer around
+actual named river/canal geometry clipped to synthetic sectors. Rendering and
+eligibility use the same source-linked geometry; footprint-empty sectors cannot
+receive river flood propagation or direct river-flood commands. This is distinct
+from official EA planning-risk geometry, and neither indicates live flooding.
+Actual hospital positions are sourced; capacities, resource routes, outages and
+response outcomes remain synthetic model behaviour. Provider output remains
+untrusted and cannot mutate the geographical source data or canonical city state.

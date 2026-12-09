@@ -1,5 +1,20 @@
 # CityZero product brief
 
+## Current approved delivery
+
+The active goal combines the accepted simulation foundation, permanent CITYZERO
+urban editorial Swiss identity and the Leeds public-geography mission. The current local
+application uses actual Leeds borough vector data and EA-derived terrain, with
+six explicitly synthetic centre response sectors and source-linked AI/action
+validation. See geospatial/L1_REPORT.md and TEAM_STATUS.md for latest acceptance,
+verification and limitations. The earlier foundation scope below is historical;
+it does not prohibit the subsequently authorised Leeds work. Free public downloads
+are authorised. Costs, external deployment, destructive actions and GitHub pushes
+still require approval.
+
+## Foundation record
+
+
 Updated: 2026-12-06. Owner: Chief Engineering Orchestrator.
 
 ## Purpose and current scope
@@ -38,3 +53,60 @@ The orchestrator may implement and fix the authorised foundation now. Further ca
 The orchestrator maintains the vision and priorities, coordinates dependencies and integration, requests independent QA, assigns fixes, and alone accepts milestones. Specialists work within explicit deliverables and file ownership, agree interfaces before dependent parallel work, and coordinate changes that affect another domain.
 
 User approval is required before external deployment, spending or paid services, important-data deletion, production infrastructure changes, destructive repository changes, or significant MVP expansion. Agent permissions and sandbox restrictions are inherited and must not be bypassed.
+
+## Permanent visual identity and demonstration-ready goal (updated 2026-12-09)
+
+The user authorises continued implementation, review and correction toward a
+functioning, reliable demonstration-ready urban crisis platform. Include a fixed,
+reproducible multi-source Cascade Mode and the existing flood/AI/validation loop.
+Local deterministic specialist agents are genuine state-driven policies, not a
+claim of an external language model. Production hosting, real-world calibration,
+persistence and paid integrations remain outside this local goal unless approved.
+
+CITYZERO is a premium urban intelligence and emergency operations platform with an
+urban editorial Swiss identity. Use an architectural grid, generous whitespace,
+crisp alignment, medium-weight typography, and fine dividers. The city map remains
+the centrepiece, surrounded by infrastructure monitoring, incident controls, AI
+activity, resource allocation, analytics and a simulation timeline. This is an
+operational product, not a marketing landing page. Avoid generic SaaS layouts,
+heavy cards, drop shadows, excessive gradients, pills and decorative elements.
+
+| Identity role | Required colour |
+| --- | --- |
+| Background | #FFFFFF |
+| Secondary surface | #F7F7F7 |
+| Primary ink | #171717 |
+| Muted text | #595959 |
+| Hairline border | #E2E2E2 |
+| Sparse active accent | #B4E816 |
+
+Chartreuse is limited to selected states, small indicators and important actions;
+status also uses labels/shapes, never colour alone. The geographic canvas retains a
+dark, high-contrast cartographic palette and does not inherit the light page surface.
+Purposeful infrastructure, incident, map, agent, panel and resource transitions
+must respect reduced motion and usability. Fonts use Alaska / Plus Jakarta Sans /
+Inter heading fallbacks and ABC Social / IBM Plex Sans / Inter body fallbacks; do
+not require remote font downloads.
+`DESIGN_SYSTEM.md` defines reusable tokens, typography, spacing, component variants,
+surfaces, buttons, navigation and motion conventions for every future feature.
+Major interfaces require skill-backed frontend and independent QA review plus
+screenshot inspection where available. Functional success alone is insufficient.
+GitHub pushes now require explicit approval, alongside deployment, cost and
+existing destructive-action controls.
+
+
+## Leeds real-world geographical mission
+
+The user now authorises replacing fictional geographical presentation with an
+interactive MapLibre3D digital twin grounded in actual Leeds public spatial data.
+Research the8 specified source families, acquire permitted bounded datasets,
+validate/normalise/clip geometry and retain reproducible ingestion scripts and
+DATA_SOURCES provenance. The intended administrative coverage is the official
+Leeds metropolitan district E08000035; clearly label any narrower detail extent.
+Include terrain, extruded buildings, roads, rail, waterways, parks, emergency
+facilities, flood risk and mapped simulation context where data is available.
+Keep actual source geography and estimated heights/synthetic operational networks
+explicitly distinct. No photorealistic/physical-forecast claim. This authorises
+free public downloads; it does not authorise purchases, deployment or a GitHub push.
+The permanent DESIGN_SYSTEM identity and independent QA gates continue to apply.
+Current detailed tasks and acceptance: geospatial/LEEDS_PLAN.md.

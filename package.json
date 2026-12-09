@@ -8,13 +8,18 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/ai/*.test.ts src/simulation/*.test.ts tests/*.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "geo:tiles": "node --expose-gc scripts/geospatial/build-vector-tiles.mjs",
+    "prebuild": "node scripts/prepare-maplibre.mjs",
+    "predev": "node scripts/prepare-maplibre.mjs",
+    "postinstall": "node scripts/prepare-maplibre.mjs"
   },
   "engines": {
     "node": ">=22.0.0"
   },
   "dependencies": {
     "lucide-react": "^1.88.0",
+    "maplibre-gl": "6.21.0",
     "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -24,7 +29,9 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "geojson-vt": "5.0.4",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vt-pbf": "3.1.3"
   }
 }

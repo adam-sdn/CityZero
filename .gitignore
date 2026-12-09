@@ -6,5 +6,11 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 *.log
+__pycache__/
+*.py[cod]
+.venv-geospatial/
+data/geospatial/raw/
+data/geospatial/processed/
+data/geospatial/tiles/
 .env*
 !.env.example

@@ -1,5 +1,71 @@
 # CityZero global backlog
 
+## Current accepted MVP and handoff — 2026-12-07
+
+The orchestrator accepts the bounded local Leeds MVP after independent L1-QA:
+91Node checks, typecheck/build,12browser scenarios and2focused final-production
+checks passed. Actual GIS/source/geometry/terrain validation and production visual
+inspection passed within documented scope. No confirmed critical/high defect is
+open. Reports: geospatial/L1_REPORT.md and agent-reports/L1-QA.md.
+
+The app runs locally at http://127.0.0.1:3000 with real Leeds geography and explicitly
+synthetic centre-sector operations. Data/height/routing/physics/production limits
+remain explicit. No costs or external deployment occurred. The user authorises
+one GitHub snapshot push and requested docs/CONTINUATION_PROMPT.md; future pushes
+still require approval. Raw GIS, virtual environment and large derived caches are
+ignored; a fresh checkout needs documented pipeline steps for full map coverage.
+
+Next task L1-QA-NEXT-01 (Medium, qa-engineer; frontend supports): settled-frame
+flood on/off capture and alignment review after base tiles load. Current visual
+pixel comparisons overlap tile loading; geometry/source intersections passed.
+This is a documented verification follow-up, not a confirmed critical/high defect.
+
+Latest resume attempt (2026-12-09): the saved flood on/off frames differ in
+background vector-tile detail, so they do not establish settled-frame alignment.
+The fresh browser check did not run: port 3000 was occupied, and this shell was
+denied localhost socket access. L1-QA-NEXT-01 remains pending; do not count this
+attempt as a pass.
+
+## Improvement proposal intake — 2026-12-09
+
+| ID | Priority | Owner | Problem / proposal | Benefit and acceptance evidence | Dependencies and risks | State |
+| --- | --- | --- | --- | --- | --- | --- |
+| LEEDS-IDEA-01 | P2 | Frontend engineer; orchestrator integrates | City-map users cannot see which synthetic response agent is assigned to a simulated incident. Add markers for agent type, current status and assignment, with a detail on selection. | Makes coordination legible; accept only when markers match authoritative agent reports and incident targets, remain usable by keyboard and at mobile widths, and are clearly labelled as simulated rather than live tracking. | Uses existing AgentReport/ActionOutcome plus pinned geographic links. Current policies do not track physical positions; invented coordinates could mislead. | Authorized by the user on 2026-12-09; implementation status below |
+
+The user authorised implementation on 2026-12-09. The dots now follow current
+agent proposals to source-linked roads/facilities or explicitly synthetic sector
+anchors; they represent target locations, not agent GPS positions. Co-located tasks
+share one dot, keyboard-operable markers expose assignment details, and status uses
+both color and a visible badge. Acceptance is pending screenshot/browser QA.
+
+| ID | Priority | Owner | Deliverable / acceptance | Dependencies | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEEDS-IDEA-01 | P2 | Frontend engineer; orchestrator integration and verification | Assignment dots reflect current reports/outcomes, use valid target geometry, group coincident targets, explain provenance/status, and remain accessible at desktop/mobile | Existing AgentReport/ActionOutcome and pinned Leeds target links | Implemented; typecheck, 96 Node tests and production build pass. Browser screenshot QA remains pending: the in-app browser reports ERR_CONNECTION_REFUSED for localhost. Independent specialists could not start in this host. |
+
+## Previous milestone and investigation record
+
+## Current Leeds mission — 2026-12-07
+
+Leeds public-geography integration is active under geospatial/LEEDS_PLAN.md.
+Research of the eight source families is delivered; ONS boundary, OSM regional
+extract and EA DTM/DSM have been acquired. Pipeline completion, 3D map, geographic
+AI/action integration and independent QA are in progress. Centre detail and full
+borough coverage are explicitly separate. Prior V2 has 78 Node / 9 browser tests,
+build/typecheck evidence; its two medium visual fixes are folded into L1-MAP and
+still need retest. No GitHub push, external deployment or cost is authorised.
+
+## Historical delivery record
+
+
+## Active demonstration-ready goal (supersedes historical status below)
+
+The user authorised continued local development and permanent CITYZERO visual
+identity on 2026-12-06. V2_PLAN.md is the current task/ownership/acceptance plan.
+V2-ARCH, V2-DESIGN/V2-UI and V2-SIM are in progress in parallel; orchestrator owns
+canonical integration and durable instructions. V2-AI and independent V2-QA follow
+as worker slots free. Milestone 1 remains accepted history; this new work is not
+yet accepted. No push or external deployment is authorised.
+
 Updated: 2026-12-06. Owner and prioritisation authority: Chief Engineering Orchestrator.
 
 **Current: engineering review complete.** All five approved corrections are accepted after independent QA. No confirmed critical/high local finding remains open. Evidence: 62 Node tests, six browser scenarios, typecheck and production build. See `ENGINEERING_REVIEW.md` and `ACHIEVEMENTS.md`.

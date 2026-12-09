@@ -123,6 +123,8 @@ export interface ActionProposal {
   priority: Priority;
   reason: string;
   expectedImpact: string;
+  /** Real source references for a mapped target; never permission to mutate GIS. */
+  sourceFeatureIds?: string[];
 }
 
 export interface AgentReport {
@@ -204,6 +206,42 @@ export interface CityState {
   actionOutcomes: ActionOutcome[];
   commandRecords: CommandRecord[];
   actionRecords: ActionRecord[];
+  /** Optional, bounded, source-derived index; operational behaviour remains synthetic. */
+  geography?: GeographicContext;
+}
+
+export type LngLat = [number, number];
+export interface GeographicResponseZone {
+  simulationDistrictId: string;
+  name: string;
+  label: "synthetic response zone";
+  anchor: LngLat;
+  polygon: LngLat[];
+  /** Synthetic river-buffer intersection; not a surveyed/live flood extent. */
+  floodPolygons?: LngLat[][];
+}
+export interface GeographicRoadLink {
+  simulationRoadId: string;
+  sourceFeatureIds: string[];
+  coverage: "mapped" | "unknown";
+  /** Actual source linework, bounded to at most 16 source segments per aggregate. */
+  geometry: LngLat[][];
+}
+export interface GeographicFacilityLink {
+  simulationFacilityId: string;
+  sourceFeatureId?: string;
+  name?: string;
+  position: LngLat;
+  verified: boolean;
+  isSimulated: boolean;
+}
+export interface GeographicContext {
+  mode: "leeds";
+  dataVersion: string;
+  coverageBounds: [number, number, number, number];
+  responseZones: GeographicResponseZone[];
+  roadLinks: GeographicRoadLink[];
+  facilityLinks: GeographicFacilityLink[];
 }
 
 export interface CommandContext {
@@ -217,6 +255,9 @@ export type SimulationCommand = CommandContext & (
   | { type: "pause" }
   | { type: "step"; ticks?: number }
   | { type: "flood"; districtId: string; severity: FloodSeverity }
+  /** Fixed, versioned simultaneous infrastructure crisis; no caller-defined effects. */
+  | { type: "cascade" }
+  | { type: "enable_leeds" }
   | { type: "coordinate" }
   | { type: "recover" }
   | { type: "reset"; seed: number }
@@ -273,7 +314,7 @@ export function validateActionProposal(value: unknown): ValidationResult<ActionP
   const issues = contextIssues(value);
   const fields = new Set([
     "id", "runId", "expectedRevision", "agentId", "kind", "targetId",
-    "resourceIds", "priority", "reason", "expectedImpact",
+    "resourceIds", "priority", "reason", "expectedImpact", "sourceFeatureIds",
   ]);
   if (Object.keys(value).some((key) => !fields.has(key))) issues.push("action contains unknown fields");
   if (!RUNTIME_AGENT_KINDS.includes(value.agentId as RuntimeAgentKind)) issues.push("agentId is not a known runtime agent");
@@ -285,6 +326,12 @@ export function validateActionProposal(value: unknown): ValidationResult<ActionP
     issues.push("resourceIds must be unique");
   }
   if (!isPriority(value.priority)) issues.push("priority must be 1, 2 or 3");
+  if (value.sourceFeatureIds !== undefined && (!Array.isArray(value.sourceFeatureIds)
+    || value.sourceFeatureIds.length > 16
+    || !Array.from(value.sourceFeatureIds).every((id) => typeof id === "string" && /^[A-Za-z0-9._:/-]{1,160}$/.test(id))
+    || new Set(value.sourceFeatureIds).size !== value.sourceFeatureIds.length)) {
+    issues.push("sourceFeatureIds must contain at most 16 unique source identifiers");
+  }
   if (!isText(value.reason)) issues.push("reason must contain 1..1000 characters");
   if (!isText(value.expectedImpact)) issues.push("expectedImpact must contain 1..1000 characters");
   return issues.length ? { valid: false, issues } : { valid: true, value: value as unknown as ActionProposal };
@@ -300,7 +347,7 @@ export function validateSimulationCommand(value: unknown): ValidationResult<Simu
   const issues = contextIssues(value);
   const fields = new Set(["id", "runId", "expectedRevision", "type"]);
   switch (value.type) {
-    case "start": case "pause": case "coordinate": case "recover": break;
+    case "start": case "pause": case "coordinate": case "recover": case "cascade": case "enable_leeds": break;
     case "step":
       fields.add("ticks");
       if (value.ticks !== undefined && (!isRevision(value.ticks) || value.ticks < 1 || value.ticks > 100)) {

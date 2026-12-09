@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "data_version": "27a57525065d658c",
+  "recipe_sha256": "41a23a86e7b88cdbd855623007f42afa840273d6bbda282a64697e1a2369f672",
+  "bounds": [
+    -1.80042422664219,
+    53.6989837098924,
+    -1.2903553375559,
+    53.9458881871319
+  ],
+  "minzoom": 10,
+  "maxzoom": 14,
+  "tiles": [
+    "/api/geospatial/tiles/{layer}/{z}/{x}/{y}?v=27a57525065d658c"
+  ],
+  "attribution": "© OpenStreetMap contributors",
+  "licence": "ODbL-1.0",
+  "licence_url": "https://www.openstreetmap.org/copyright",
+  "coverage": "OSM features clipped to official Leeds E08000035; source completeness varies",
+  "layers": {
+    "buildings": {
+      "features": 308479,
+      "source_sha256": "11052660af2f6c7cf724d0cf0e3850395f97357a53633e25cdb02e6fa8a998a4",
+      "tiles": 436,
+      "bytes": 35985487
+    },
+    "roads": {
+      "features": 83997,
+      "source_sha256": "3bfa37ceab1c78b2c99ef5d4fefc92fdbfe75287608cca8af9f2995575438327",
+      "tiles": 455,
+      "bytes": 13575420
+    },
+    "railways": {
+      "features": 912,
+      "source_sha256": "2bef15108a545eb8d82d1611e7f595a3e836e8733785a98182fc299e8094aa5c",
+      "tiles": 151,
+      "bytes": 194412
+    },
+    "water": {
+      "features": 2879,
+      "source_sha256": "89b8919e00bfa06c50aadf765955c20b95f2683edf2d2545e174b08f33dd6969",
+      "tiles": 422,
+      "bytes": 817737
+    },
+    "parks": {
+      "features": 15447,
+      "source_sha256": "4207239ee84cb433820926f5c116a1fa4d91dbe946b3965314f1867e3b94087a",
+      "tiles": 451,
+      "bytes": 3637984
+    },
+    "facilities": {
+      "features": 93,
+      "source_sha256": "7d1b7945169c14ed419d3bdb3fc7d2b16b6f71b20e824f190c636649f1550aef",
+      "tiles": 119,
+      "bytes": 45553
+    }
+  }
+}

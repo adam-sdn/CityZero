@@ -235,3 +235,42 @@ the shared contract. No application test or CI job can pass until implemented.
 No database, queue, cloud account, paid map service, provider or deployment has been
 created. Physical network solvers, complete multi-network cascades and multiple
 autonomous runtime agents remain later scope proposals.
+
+
+## Active demonstration-ready extension
+
+The user now authorises the V2_PLAN.md scope beyond accepted Milestone 1. Reuse
+the same modular boundaries and canonical V1 shapes. A no-payload `cascade`
+command seeds the fixed versioned Dual-bank cascade preset in one admission,
+using simultaneous Northbank/East Market sources and a shared flood wave.
+Running cascades automatically invoke the same five policies; the engine remains
+final action validator. Request ingress bounds streamed UTF-8 bytes and accepts
+an exact application/json media type with optional parameters.
+
+The visual architecture is canonical semantic CSS tokens in
+`src/app/design-tokens.css`, consumed by command-centre components and SVG map,
+with the persistent `DESIGN_SYSTEM.md` specification. Presentation transitions
+never advance simulation time. Independent guideline/screenshot review gates
+visual acceptance. No external provider, database or production service is added.
+
+
+## Leeds source-geography architecture
+
+Source-separated ingestion in scripts/geospatial fetches a verified ONS Leeds mask,
+regional OSM, bounded EA DTM/DSM and planning risk; a separate HE importer preserves
+listing provenance. Source IDs, geometry validation, CRS and estimate flags survive
+processing. Raw/large intermediates and source/recipe-versioned MVT caches remain
+local and ignored. public/geospatial metadata and bounded catalogue feed the UI;
+the tile API validates named layer/version/XYZ and returns decoded protobuf bytes.
+The HTTP framework owns compression. Same-origin version-matched MapLibre workers
+are prepared at install/build time, not loaded from a third-party CDN.
+
+The source-derived src/geospatial index is small and pinned by input/recipe hashes.
+Optional CityState.geography carries synthetic response sectors and genuine source
+links; it is not the complete GIS or real utility network. AI observes this context
+before proposing. Engine revalidates exact source IDs, coverage and synthetic access;
+map effects consume the same intersections. Hypothetical river-buffer footprints
+are separate from official planning risk. New sessions choose Leeds; explicit
+migration preserves legacy runs, reset preserves mode and the schematic is labelled.
+The permanent token/design specification and independent screenshot/browser gate
+apply to this map and every future interface.

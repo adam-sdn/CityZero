@@ -13,6 +13,7 @@ import {
 } from '../contracts';
 import { createCity, applyCommand, applyProposals } from '../simulation';
 import { coordinateAgents } from '../ai';
+import { attachLeedsGeography } from '../geospatial';
 
 export interface Coordination {
   reports: AgentReport[];
@@ -53,9 +54,10 @@ export class CityzeroCoordinator {
 
   constructor(private readonly decide: DecisionCoordinator = coordinateAgents) {}
 
-  create(seed = 42, runId = `run-${randomUUID()}`): CityState {
+  create(seed = 42, runId = `run-${randomUUID()}`, geography: 'schematic' | 'leeds' = 'schematic'): CityState {
     if (this.sessions.has(runId)) throw new Error('A run with this identifier already exists.');
-    const state = createCity(seed, runId);
+    const initial = createCity(seed, runId);
+    const state = geography === 'leeds' ? attachLeedsGeography(initial) : initial;
     const session: Session = { state, queue: Promise.resolve(), commands: new Map(), pending: 0 };
     this.sessions.set(state.runId, session);
     // Bound idle runs only; a queued/in-flight mutation must remain addressable.
@@ -119,7 +121,7 @@ export class CityzeroCoordinator {
     session.state = result.state;
     let outcomes = result.outcomes;
     const shouldCoordinate = command.type === 'coordinate' ||
-      ((command.type === 'flood' || command.type === 'step') && session.state.status === 'running');
+      ((command.type === 'flood' || command.type === 'cascade' || command.type === 'step') && session.state.status === 'running');
 
     if (shouldCoordinate) {
       try {

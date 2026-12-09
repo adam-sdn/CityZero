@@ -1,0 +1,24 @@
+{
+  "coverage": "Official Leeds borough source clip",
+  "purpose": "Generalised geographic context below zoom10; not detailed routing geometry",
+  "source": "OpenStreetMap via dated Geofabrik extract",
+  "licence": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "source_sha256": {
+    "roads": "3bfa37ceab1c78b2c99ef5d4fefc92fdbfe75287608cca8af9f2995575438327",
+    "water": "89b8919e00bfa06c50aadf765955c20b95f2683edf2d2545e174b08f33dd6969",
+    "parks": "4207239ee84cb433820926f5c116a1fa4d91dbe946b3965314f1867e3b94087a",
+    "railways": "2bef15108a545eb8d82d1611e7f595a3e836e8733785a98182fc299e8094aa5c"
+  },
+  "recipe_sha256": "f204696cee1955310d1cd36697178012739ad6daf3f165b9773e932f7e749bbf",
+  "features": {
+    "roads": 7440,
+    "water": 2878,
+    "parks": 1429,
+    "railways": 911
+  },
+  "output_sha256": "b78e1c4f8fb678f165e0100f5e6531e6e62a5e2a72515bf940ca2092aa01c9ea",
+  "bytes": 5554718,
+  "processing": "Major classified roads, water, rail and parks over2ha; source-clipped input;25m projected topology-preserving simplification; EPSG4326 output",
+  "limitations": "Overview generalisation deliberately omits residential streets and small green areas; detailed zoom uses full acquired MVT"
+}

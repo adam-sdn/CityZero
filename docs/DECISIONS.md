@@ -102,3 +102,46 @@ See `MILESTONE_1_REPORT.md` for complete results, limitations and improvement tr
 
 ENGINEERING_REVIEW.md records tradeoffs, risks and all proposal dispositions.
 Existing user approval boundaries remain unchanged.
+
+
+## Demonstration-ready goal and permanent identity
+
+| ID | Decision | Rationale / boundary |
+| --- | --- | --- |
+| V2-D01 | Adopt user palette and map-centred restrained Liquid Glass identity permanently | Product requirement, documented in DESIGN_SYSTEM and product brief; user brief overrides imported stylistic defaults |
+| V2-D02 | Add fixed no-payload cascade command, shared wave and existing shapes | Two-source deterministic crisis fits agreed infrastructure scope; no physical-model/real-provider claims |
+| V2-D03 | Require actual frontend skill use and independent guideline/screenshot review | Functional success alone does not establish visual acceptance; record unverified checks |
+| V2-D04 | Preserve prior uncommitted role assignments; no automatic GitHub push | User goal explicitly requires push approval; no unrelated work discarded |
+| V2-D05 | Bound streamed request bytes before decode and match JSON media type exactly | Architecture review found avoidable buffering and permissive substring match; independent adversarial tests required |
+
+
+## Leeds public-geography integration decisions — 2026-12-07
+
+| ID | Decision | Reason and evidence |
+| --- | --- | --- |
+| L1-D01 | Use actual ONS district boundary, regional OSM, bounded EA DTM/DSM/risk and HE listing APIs | Official sources prioritised; community mapping supplies open street/building detail; researched alternatives and per-source ledger retained |
+| L1-D02 | Source-separated GeoJSON plus local full-borough MVT with source/recipe-versioned URLs | Avoid sending259MB borough building intermediate to browser; no paid/live basemap; raw/large caches remain ignored |
+| L1-D03 | Keep six explicitly synthetic response sectors and utility/capacity assumptions on actual geography | Source positions do not establish real operational truth; centre scope and estimates are visible |
+| L1-D04 | Share pinned source IDs, river-footprint intersections and geographic eligibility between AI, engine and map | Unmatched/forged/out-of-coverage proposals rejected; no pretending synthetic aggregate routes are a verified navigable graph |
+| L1-D05 | Preserve source heights, distinguish estimates and unknown values; real downsampled terrain | Actual DTM/DSM and decoded terrain anchors checked; no surveyed-height or photorealism claim |
+| L1-D06 | Local versioned MapLibre worker and preserved XYZ placeholders | Browser exposed worker404 and URL-encoding defects invisible to type checks; actual assets and ready/error gates required |
+| L1-D07 | Decode on-disk gzip tiles before HTTP Response; framework owns transport compression | Real HTTP lost manual encoding header despite passing direct-handler tests; actual-network decode regression and delivery=mvt1 cache key prevent recurrence |
+| L1-D08 | Deduplicate after final clipping and preserve alternate source IDs | Independent QA found one collision introduced by AOI clipping; deterministic correction retains provenance |
+| L1-D09 | Bound decoded response to16MiB, not8MiB | One legitimate11.6MB overview tile exceeded initial cap; source and actual HTTP regression required |
+
+No costs, deployment, destructive repository changes or GitHub push were authorised
+or performed. Current acceptance awaits the final independent browser and targeted
+size-cap production checks recorded in the delivery report.
+
+
+L1-D10: accept bounded local MVP after independent91Node/12browser/2focused checks,
+actual GIS/terrain/source validation and visual inspection. Retain the medium
+settled-frame flood visual follow-up and all fidelity/production limits. The user
+explicitly authorises this snapshot push and continuation prompt; this is not a
+standing approval for future GitHub publication or external deployment.
+
+L1-D11: Render response-agent dots at the current proposal target using pinned
+geographic links or explicitly synthetic sector anchors. Dots represent simulated
+task targets, not moving/physical agents. Unmapped targets are omitted; co-located
+targets share a marker, and keyboard-accessible details disclose status and
+location provenance.

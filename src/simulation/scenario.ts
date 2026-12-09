@@ -1,6 +1,21 @@
-import { CONTRACT_VERSION, type CityResource, type CityState, type District, type Facility, type Point, type Road } from "../contracts";
+import { CONTRACT_VERSION, type CityResource, type CityState, type District, type Facility, type Point, type Road, type ScenarioDefinition } from "../contracts";
 import { normaliseSeed, rounded, seededRandom } from "./determinism";
 import { DISTRICT_BLUEPRINTS, ROAD_BLUEPRINTS } from "./scenario-data";
+
+/** Fixed, versioned inputs for the repeatable multi-source demonstration. */
+export const CASCADE_SOURCES = [
+  { districtId: "northbank", severity: 1 },
+  { districtId: "east-market", severity: 1 },
+] as const;
+
+export const CASCADE_SCENARIO: Readonly<ScenarioDefinition> = {
+  id: "dual-bank-cascade",
+  name: "Dual-bank cascade",
+  description: "Simultaneous critical floods at Northbank and East Market interrupt both electricity feeds, dependent water works, hospital backup service and connecting roads. A deterministic synthetic stress test, not a physical forecast.",
+  version: "1.0",
+  mapWidth: 1000,
+  mapHeight: 700,
+};
 
 function point(x: number, y: number): Point {
   return { x: rounded(x * 10), y: rounded(y * 7) };

@@ -1,0 +1,40 @@
+{
+  "dataset": "Historic England NHLE listed building points",
+  "source": "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0",
+  "documentation": "https://historicengland.org.uk/listing/the-list/data-downloads/",
+  "terms": "https://historicengland.org.uk/terms/website-terms-conditions/open-data-hub/",
+  "direct_urls": [
+    "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0/query?where=1%3D1&geometry=%7B%22xmin%22%3A+-1.80042422664219%2C+%22ymin%22%3A+53.6989837098924%2C+%22xmax%22%3A+-1.2903553375559%2C+%22ymax%22%3A+53.9458881871319%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&inSR=4326&outSR=4326&outFields=ListEntry%2CName%2CGrade%2CListDate%2CAmendDate%2Chyperlink%2CNGR&orderByFields=ListEntry+ASC&resultRecordCount=1000&f=geojson&resultOffset=0",
+    "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0/query?where=1%3D1&geometry=%7B%22xmin%22%3A+-1.80042422664219%2C+%22ymin%22%3A+53.6989837098924%2C+%22xmax%22%3A+-1.2903553375559%2C+%22ymax%22%3A+53.9458881871319%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&inSR=4326&outSR=4326&outFields=ListEntry%2CName%2CGrade%2CListDate%2CAmendDate%2Chyperlink%2CNGR&orderByFields=ListEntry+ASC&resultRecordCount=1000&f=geojson&resultOffset=1000",
+    "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0/query?where=1%3D1&geometry=%7B%22xmin%22%3A+-1.80042422664219%2C+%22ymin%22%3A+53.6989837098924%2C+%22xmax%22%3A+-1.2903553375559%2C+%22ymax%22%3A+53.9458881871319%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&inSR=4326&outSR=4326&outFields=ListEntry%2CName%2CGrade%2CListDate%2CAmendDate%2Chyperlink%2CNGR&orderByFields=ListEntry+ASC&resultRecordCount=1000&f=geojson&resultOffset=2000",
+    "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0/query?where=1%3D1&geometry=%7B%22xmin%22%3A+-1.80042422664219%2C+%22ymin%22%3A+53.6989837098924%2C+%22xmax%22%3A+-1.2903553375559%2C+%22ymax%22%3A+53.9458881871319%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&inSR=4326&outSR=4326&outFields=ListEntry%2CName%2CGrade%2CListDate%2CAmendDate%2Chyperlink%2CNGR&orderByFields=ListEntry+ASC&resultRecordCount=1000&f=geojson&resultOffset=3000",
+    "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0/query?where=1%3D1&geometry=%7B%22xmin%22%3A+-1.80042422664219%2C+%22ymin%22%3A+53.6989837098924%2C+%22xmax%22%3A+-1.2903553375559%2C+%22ymax%22%3A+53.9458881871319%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&inSR=4326&outSR=4326&outFields=ListEntry%2CName%2CGrade%2CListDate%2CAmendDate%2Chyperlink%2CNGR&orderByFields=ListEntry+ASC&resultRecordCount=1000&f=geojson&resultOffset=4000"
+  ],
+  "licence": "Open Government Licence v3.0",
+  "attribution": "© Historic England 2026. Contains Ordnance Survey data © Crown copyright and database right 2026.",
+  "download_date": "2026-12-07T11:13:16.003538+00:00",
+  "coverage": "Official ONS Leeds E08000035 polygon",
+  "bounds": [
+    -1.80042422664219,
+    53.6989837098924,
+    -1.2903553375559,
+    53.9458881871319
+  ],
+  "original_format": "ArcGIS GeoJSON query, outSR EPSG:4326",
+  "processing": "Bounded paginated envelope request; exact ONS polygon intersection; valid geometries; deduplicate stable ListEntry IDs; preserve source fields",
+  "features": 2369,
+  "dropped_or_outside": 1721,
+  "raw_sha256": [
+    "8ef7a08877e876502ca2453f9365369677c43587852cb5d2ac9421b0c7e54243",
+    "f74d0ad91d5c0f01808fb5b353ccf8850cb653f720f22ac423591ec66e3105c8",
+    "76c39d2b9780aac9007772df8277546069da6b1491f22a3d294c13235e378949",
+    "8eb4c4df00a98ea2a7527d6dfba0062c7fc1e3d5c15f53556a2223a57a1f7f3d",
+    "15f2ba7a25a2335235f4888aa0c8b14cee3212ccdb2c02bcb2765c41c35d68a0"
+  ],
+  "output_sha256": "84e81b3bda4b2f1c163ca7ff4e46e86cdef4cee4458719ef2b6febb2e19adb46",
+  "limitations": [
+    "Point denotes a listing location, not building footprint/height/curtilage",
+    "Not all buildings are listed",
+    "Dataset as-is; source updates regularly, web publication observed 2026-12-02"
+  ]
+}

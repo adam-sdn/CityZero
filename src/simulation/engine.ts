@@ -19,7 +19,8 @@ import {
 } from "../contracts";
 import { clamp, rounded } from "./determinism";
 import { FLOOD_NEIGHBOURS } from "./scenario-data";
-import { createCity } from "./scenario";
+import { CASCADE_SCENARIO, CASCADE_SOURCES, createCity } from "./scenario";
+import { attachLeedsGeography, validateGeographicAction } from "../geospatial";
 
 const CAPABILITIES: Record<RuntimeAgentKind, readonly ActionKind[]> = {
   emergency: ["evacuate"],
@@ -43,7 +44,7 @@ function compareIds(left: string, right: string): number {
 }
 
 function fingerprintAction(action: ActionProposal): string {
-  return JSON.stringify([action.id, action.runId, action.expectedRevision, action.agentId, action.kind, action.targetId, [...action.resourceIds].sort(), action.priority, action.reason, action.expectedImpact]);
+  return JSON.stringify([action.id, action.runId, action.expectedRevision, action.agentId, action.kind, action.targetId, [...action.resourceIds].sort(), action.priority, action.reason, action.expectedImpact, [...(action.sourceFeatureIds ?? [])].sort()]);
 }
 
 function fingerprintCommand(command: SimulationCommand): string {
@@ -224,6 +225,8 @@ function stepTick(state: CityState): void {
     const sourceLevel = before.get(incident.districtId) ?? 0;
     if (sourceLevel < 55) continue;
     for (const neighbourId of FLOOD_NEIGHBOURS[incident.districtId] ?? []) {
+      // The Leeds river model cannot invent inundation outside its source-derived footprint.
+      if (state.geography && !state.geography.responseZones.some(zone => zone.simulationDistrictId === neighbourId && zone.floodPolygons?.length)) continue;
       const waveId = incidentWaveId(incident);
       // A district already active under any wave needs no duplicate incident.
       // Containment/recovery protects against this wave, never all future waves.
@@ -260,8 +263,12 @@ export function applyCommand(state: CityState, command: SimulationCommand): Simu
   if (value.runId !== state.runId) return commandError(state, "WRONG_RUN", "The command belongs to a different simulation run.");
   if (value.expectedRevision !== state.revision) return commandError(state, "STALE_REVISION", "The city changed; observe the latest revision before sending this command.");
   if (value.type === "flood" && !state.districts.some((district) => district.id === value.districtId)) return commandError(state, "TARGET_UNAVAILABLE", "The selected district does not exist.");
+  if (value.type === "flood" && state.geography && !state.geography.responseZones.some(zone => zone.simulationDistrictId === value.districtId && zone.floodPolygons?.length)) {
+    return commandError(state, "PRECONDITION_FAILED", "This response sector has no modelled river/canal flood footprint. Select a covered sector; this model does not simulate other flood mechanisms.");
+  }
   if (value.type === "reset") {
-    const reset = createCity(value.seed, `city-${value.seed}-reset-${state.revision + 1}-${hash(state.runId)}`);
+    const initial = createCity(value.seed, `city-${value.seed}-reset-${state.revision + 1}-${hash(state.runId)}`);
+    const reset = state.geography ? attachLeedsGeography(initial) : initial;
     reset.commandRecords.push({ id: value.id, fingerprint, revision: reset.revision, outcomes: [] });
     addEvent(reset, "system", "success", "A fresh seeded city was created. Decisions from the previous run can no longer apply.");
     return { state: reset, outcomes: [] };
@@ -269,6 +276,14 @@ export function applyCommand(state: CityState, command: SimulationCommand): Simu
   const next = structuredClone(state);
   next.revision += 1;
   switch (value.type) {
+    case "enable_leeds": {
+      Object.assign(next, attachLeedsGeography(next));
+      if (next.districts.some(district => district.floodLevel > 0 && !next.geography?.responseZones.some(zone => zone.simulationDistrictId === district.id && zone.floodPolygons?.length))) {
+        return commandError(state, "PRECONDITION_FAILED", "Recover or reset the schematic flood before enabling Leeds: one affected sector is outside the mapped river model.");
+      }
+      addEvent(next, "system", "info", "Leeds geography enabled. Response zones, utility networks and incident behaviour remain synthetic; mapped roads and hospital references retain real source identifiers.");
+      break;
+    }
     case "start":
       next.status = "running";
       addEvent(next, "system", "info", "Simulation running. Each committed step advances logical city time.");
@@ -286,6 +301,18 @@ export function applyCommand(state: CityState, command: SimulationCommand): Simu
       createFlood(next, value.districtId, value.severity, `wave-${next.revision}-${hash(value.id)}`);
       refreshInfrastructure(next);
       break;
+    case "cascade": {
+      // Admit all sources in one revision before publishing dependent values.
+      // A shared wave preserves containment protection where their fronts meet.
+      const waveId = `wave-${next.revision}-${hash(value.id)}`;
+      next.scenario = { ...CASCADE_SCENARIO };
+      const sourceNames = CASCADE_SOURCES.map(source => next.districts.find(district => district.id === source.districtId)?.name ?? source.districtId).join(" and ");
+      if (next.geography) next.scenario.description = `Synthetic simultaneous river-buffer exercise at ${sourceNames}; source geography is real, operating capacities and failures are model assumptions.`;
+      addEvent(next, "incident", "critical", `Cascade Mode: simultaneous critical flooding at ${sourceNames} threatens both electricity feeds, water services, hospital services and transport corridors.`, CASCADE_SOURCES.map((source) => source.districtId));
+      for (const source of CASCADE_SOURCES) createFlood(next, source.districtId, source.severity, waveId);
+      refreshInfrastructure(next);
+      break;
+    }
     case "recover":
       for (const incident of next.incidents.filter((item) => item.status === "active")) incident.status = "contained";
       for (const district of next.districts) district.floodLevel = Math.max(0, district.floodLevel - 15);
@@ -324,6 +351,8 @@ function alternateRoute(state: CityState, disrupted: Road): Road[] | undefined {
 
 function legalAction(state: CityState, proposal: ActionProposal): Rejection | undefined {
   if (!CAPABILITIES[proposal.agentId].includes(proposal.kind)) return { code: "INVALID_ACTION", message: `${proposal.agentId} is not authorised to request ${proposal.kind}.` };
+  const geographicRejection = validateGeographicAction(state, proposal);
+  if (geographicRejection) return geographicRejection;
   const resourceKind = REQUIRED_RESOURCE[proposal.kind];
   if (resourceKind && proposal.resourceIds.length === 0) return { code: "RESOURCE_UNAVAILABLE", message: `${proposal.kind} requires an available ${resourceKind.replaceAll("_", " ")} unit.` };
   if (!resourceKind && proposal.resourceIds.length) return { code: "INVALID_ACTION", message: "Traffic rerouting must not reserve a response resource." };
