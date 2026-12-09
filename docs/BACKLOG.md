@@ -1,5 +1,28 @@
 # CityZero global backlog
 
+## Mobility scenarios and deployable Leeds map — 2026-12-09
+
+| ID | Priority | Owner | Deliverable / acceptance | Dependencies | Status |
+| --- | --- | --- | --- | --- | --- |
+| MAP-DEPLOY-01 | P1 | Simulation engineer, integrated by orchestrator | Versioned public MVT package, clean checkout has all manifest tiles, static headers preserve protobuf/gzip/cache/ODbL attribution | Processed borough inputs and existing map manifest | Implemented; 2,034 files / 54,256,593 compressed bytes; geospatial QA and 106 Node checks pass; production build passes; deployed response pending protected preview access |
+| MOB-SIM-01 | P1 | Simulation engineer | Deterministic seeded event phases and separate pedestrian/vehicle demand, served throughput and congestion; invalid/stale scenarios reject; reroutes persist and obey effective restricted-road capacity | Existing simulation contracts and logical tick | Implemented; restricted-service clamp regression fixed and independently reviewed; 106 Node checks pass |
+| MOB-AI-01 | P1 | AI engineer | Transport report observes synthetic mode-separated scenario pressure; candidate vehicle reroute states heuristic limits/tradeoffs; restricted alternate feasibility matches engine | MOB-SIM-01 | Implemented; independent QA core re-review passed; vehicle actions do not reroute pedestrians |
+| MOB-APP-01 | P1 | Orchestrator | Selecting a fixed scenario produces fresh read-only advice; explicit coordination is required before validated proposals may apply | MOB-SIM-01, MOB-AI-01 | Implemented and regression-tested |
+| MOB-UI-01 | P1 | Frontend engineer | Command centre offers baseline, four scenarios, separate mode metrics/overlays, approximate event focus markers, map-centred presentation and explicit action side effect | MOB-SIM-01, MOB-AI-01, design system | Implemented; typecheck and Node suite pass; screenshot/browser acceptance pending |
+| MOB-QA-01 | P1 | QA engineer, independent | Verify determinism, overloads, reroutes, invalid/stale commands, static MVT URLs/headers, responsive/keyboard UI and event scenario end-to-end | MAP-DEPLOY-01, MOB-SIM-01, MOB-AI-01, MOB-UI-01 | Independent core QA, typecheck, 106 Node checks and production build pass; screenshot and actual browser/deployed tile checks remain open |
+
+### Acceptance limits and next actions
+
+- Traffic/crowd values are deterministic synthetic scenario estimates, not live or
+  measured Leeds counts. Event locations are approximate; Otley Run is an assumed
+  corridor. The model has 15 synthetic district corridors, not routable OSM streets.
+- The transport agent can recommend/apply validated vehicle reroutes only. Pedestrian
+  congestion/over-capacity is visible but pedestrian route allocation is not modeled.
+- Candidate routes are corridor-level heuristics, not globally optimal urban plans.
+- Next verify a signed-in Vercel preview and capture a settled map screenshot.
+  The browser currently redirects to Vercel sign-in, so deployed tile responses
+  and visual acceptance remain unverified.
+
 ## Current accepted MVP and handoff — 2026-12-07
 
 The orchestrator accepts the bounded local Leeds MVP after independent L1-QA:

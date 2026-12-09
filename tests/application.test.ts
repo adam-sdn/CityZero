@@ -21,6 +21,39 @@ test('real coordinator connects a flood, five reports, applied actions, infrastr
   assert.deepEqual(host.get(state.runId), state);
 });
 
+test('mobility scenario selection refreshes agent advice without applying its proposals', async () => {
+  let calls = 0;
+  const host = createCoordinator(async (state) => {
+    calls += 1;
+    const proposal = {
+      id: `advice-${state.revision}`,
+      runId: state.runId,
+      expectedRevision: state.revision,
+      agentId: 'transport' as const,
+      kind: 'reroute' as const,
+      targetId: state.roads[0].id,
+      resourceIds: [],
+      priority: 2 as const,
+      reason: 'Review corridor pressure after the selected scenario.',
+      expectedImpact: 'A candidate only; wait for explicit operator coordination.',
+    };
+    return {
+      reports: [{ agentId: 'transport', tick: state.tick, observations: [], dependencies: [], proposals: [proposal], summary: 'Fresh transport advice.' }],
+      proposals: [proposal],
+      activities: [],
+    };
+  });
+  const initial = host.create(18, 'mobility-advice');
+  const response = await host.execute(command(initial, { type: 'set_mobility_scenario', scenarioId: 'university-induction' }));
+  const state = snapshot(response);
+  assert.equal(calls, 1);
+  assert.equal(state.mobility?.scenarioId, 'university-induction');
+  assert.equal(state.agentReports.find((report) => report.agentId === 'transport')?.proposals.length, 1);
+  assert.equal(state.actionOutcomes.length, 0);
+  assert.equal(state.actionRecords.length, 0);
+  if (response.ok) assert.equal(response.outcomes.length, 0);
+});
+
 test('concurrent same-revision commands serialize, reject stale work and do not poison subsequent commands', async () => {
   const host = createCoordinator();
   const initial = host.create(42, 'qa-concurrency');

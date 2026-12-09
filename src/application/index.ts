@@ -120,14 +120,20 @@ export class CityzeroCoordinator {
 
     session.state = result.state;
     let outcomes = result.outcomes;
-    const shouldCoordinate = command.type === 'coordinate' ||
+    const adviceOnly = command.type === 'set_mobility_scenario';
+    const shouldCoordinate = command.type === 'coordinate' || adviceOnly ||
       ((command.type === 'flood' || command.type === 'cascade' || command.type === 'step') && session.state.status === 'running');
 
     if (shouldCoordinate) {
       try {
         const observation = structuredClone(session.state);
         const coordination = await this.decide(observation);
-        const applied = applyProposals(session.state, coordination.proposals);
+        // A mobility scenario selection requests fresh planning advice, but does
+        // not authorize the resulting recommendations to mutate city state.
+        // Explicit coordination remains the action-application command.
+        const applied = adviceOnly
+          ? { state: session.state, outcomes: [] }
+          : applyProposals(session.state, coordination.proposals);
         if (applied.error) throw new Error(applied.error.message);
         const previousIds = new Set(session.state.agentActivity.map((activity) => activity.id));
         const committedActivities = applied.state.agentActivity.filter((activity) => !previousIds.has(activity.id));

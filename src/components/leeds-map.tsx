@@ -31,6 +31,54 @@ export interface LeedsMapProps {
   overlays?: GeographicOverlays;
 }
 
+type MobilityMode = "vehicles" | "pedestrians";
+const MOBILITY_HOTSPOTS: Record<string, { label: string; route?: [number, number][]; points: [number, number][]; pointLabels?: string[]; note: string }> = {
+  "university-induction": { label: "University induction", points: [[-1.554, 53.807], [-1.548, 53.801]], pointLabels: ["University of Leeds · approximate", "Leeds Beckett · approximate"], note: "Approximate campus focus · synthetic arrivals" },
+  "otley-run": { label: "Otley Run", route: [[-1.579, 53.818], [-1.566, 53.812], [-1.557, 53.807], [-1.549, 53.802]], points: [[-1.579, 53.818], [-1.566, 53.812], [-1.557, 53.807], [-1.549, 53.802]], pointLabels: ["Assumed corridor", "", "", ""], note: "Assumed Headingley-to-centre corridor · illustrative only" },
+  "leeds-united-matchday": { label: "Leeds United matchday", points: [[-1.572, 53.777]], pointLabels: ["Elland Road · approximate"], note: "Approximate Elland Road focus · synthetic arrivals and dispersal" },
+  "arena-event": { label: "First Direct Arena event", points: [[-1.535, 53.803]], pointLabels: ["Arena area · approximate"], note: "Approximate arena focus · synthetic arrivals and dispersal" },
+};
+
+// These are the synthetic scenario sectors used by the simulation. They are
+// intentionally not interpreted as real campus/street catchments.
+const MOBILITY_FOCUS_DISTRICTS: Record<string, readonly string[]> = {
+  "university-induction": ["northbank", "old-town", "civic-centre"],
+  "otley-run": ["west-end", "northbank", "old-town", "civic-centre"],
+  "leeds-united-matchday": ["west-end", "southbank", "east-market"],
+  "arena-event": ["northbank", "old-town", "civic-centre", "east-market"],
+};
+
+function mobilityPressure(state: CityState, mode: MobilityMode): number | null {
+  const scenarioId = state.mobility?.scenarioId;
+  const focusDistricts = scenarioId ? MOBILITY_FOCUS_DISTRICTS[scenarioId] : undefined;
+  if (!scenarioId || !focusDistricts) return null;
+  const roadIds = new Set(state.roads
+    .filter((road) => focusDistricts.includes(road.fromDistrictId) || focusDistricts.includes(road.toDistrictId))
+    .map((road) => road.id));
+  const relevant = state.mobility!.flows.filter((flow) => roadIds.has(flow.roadId));
+  if (!relevant.length) return 0;
+  const field = mode === "vehicles" ? "vehicleCongestion" : "pedestrianCongestion";
+  return relevant.reduce((sum, flow) => sum + flow[field], 0) / relevant.length;
+}
+
+function mobilityFeatures(state: CityState, mode: MobilityMode): Collection {
+  const mobility = state.mobility;
+  const hotspot = mobility?.scenarioId ? MOBILITY_HOTSPOTS[mobility.scenarioId] : undefined;
+  if (!mobility?.scenarioId || !hotspot) return EMPTY;
+  const pressure = mobilityPressure(state, mode) ?? 0;
+  const features: Feature<Geometry, GeoJsonProperties>[] = hotspot.points.map((coordinates, index) => ({
+    type: "Feature", id: `mobility-${mobility.scenarioId}-${mode}-${index}`,
+    geometry: { type: "Point", coordinates },
+    properties: { mode, pressure, label: hotspot.label, markerLabel: hotspot.pointLabels?.[index] ?? hotspot.label, note: hotspot.note, synthetic: true },
+  }));
+  if (hotspot.route) features.push({
+    type: "Feature", id: `mobility-${mobility.scenarioId}-${mode}-route`,
+    geometry: { type: "LineString", coordinates: hotspot.route },
+    properties: { mode, pressure, label: hotspot.label, note: hotspot.note, synthetic: true },
+  });
+  return { type: "FeatureCollection", features };
+}
+
 const DETAIL_BOUNDS: [number, number, number, number] = [-1.58, 53.775, -1.50, 53.825];
 const BOROUGH_BOUNDS: [number, number, number, number] = [-1.8005, 53.6989, -1.2903, 53.9459];
 const LAYER_NAMES: LayerName[] = ["parks", "water", "roads", "railways", "buildings", "facilities"];
@@ -70,7 +118,7 @@ function mapStyle(data: Geography): StyleSpecification {
   sources["official-risk"] = { type: "geojson", data: data.floodRisk ?? EMPTY };
   sources.heritage = { type: "geojson", data: EMPTY };
   sources.overview = { type: "geojson", data: new URL("/geospatial/overview.geojson", window.location.origin).href, generateId: true };
-  for (const name of ["responseZones", "affectedRoads", "affectedFacilities", "syntheticUtilities"]) sources[name] = { type: "geojson", data: EMPTY };
+  for (const name of ["responseZones", "affectedRoads", "affectedFacilities", "syntheticUtilities", "mobility-demand"]) sources[name] = { type: "geojson", data: EMPTY };
   const terrain = data.manifest.terrain;
   if (terrain?.tiles?.length) sources["leeds-terrain"] = { type: "raster-dem", tiles: terrain.tiles.map((tile) => absoluteTileTemplate(tile)), tileSize: terrain.tileSize ?? 256, minzoom: terrain.minzoom ?? 11, maxzoom: terrain.maxzoom ?? 13, bounds: terrain.bounds, encoding: terrain.encoding ?? "mapbox" };
   const style: StyleSpecification = {
@@ -91,6 +139,9 @@ function mapStyle(data: Geography): StyleSpecification {
       { id: "official-risk", type: "fill", source: "official-risk", layout: { visibility: "none" }, paint: { "fill-color": token("--color-blue", "#9BCBE9"), "fill-opacity": .25, "fill-outline-color": token("--color-blue", "#9BCBE9") } },
       { id: "responseZones", type: "fill", source: "responseZones", paint: { "fill-color": token("--color-map-flood", "#3994AF"), "fill-opacity": ["interpolate", ["linear"], ["coalesce", ["get", "floodLevel"], ["get", "flood_level"], 0], 0, 0, 100, .45] } },
       { id: "roads", type: "line", source: "roads", paint: { "line-color": token("--color-map-road", "#648798"), "line-width": ["interpolate", ["linear"], ["zoom"], 11, .5, 16, 3.5, 19, 9] } },
+      { id: "mobility-route", type: "line", source: "mobility-demand", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": ["match", ["get", "mode"], "vehicles", token("--color-map-warning", "#F0C48A"), token("--color-map-highlight", "#B7E5E5")], "line-width": 4, "line-opacity": .88, "line-dasharray": [2, 1] } },
+      { id: "mobility-hotspots", type: "circle", source: "mobility-demand", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": ["match", ["get", "mode"], "vehicles", token("--color-map-warning", "#F0C48A"), token("--color-map-highlight", "#B7E5E5")], "circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "pressure"], 0], 0, 7, 50, 10, 100, 16, 150, 22, 200, 26], "circle-opacity": ["interpolate", ["linear"], ["coalesce", ["get", "pressure"], 0], 0, .18, 200, .5], "circle-stroke-color": token("--color-map-background", "#17191A"), "circle-stroke-width": 2 } },
+      { id: "mobility-labels", type: "symbol", source: "mobility-demand", filter: ["all", ["==", ["geometry-type"], "Point"], ["!=", ["get", "markerLabel"], ""]], layout: { "text-field": ["get", "markerLabel"], "text-size": 10, "text-offset": [0, 1.5], "text-anchor": "top", "text-allow-overlap": true }, paint: { "text-color": "#FFFFFF", "text-halo-color": token("--color-map-background", "#17191A"), "text-halo-width": 1.5 } },
       { id: "railways", type: "line", source: "railways", paint: { "line-color": token("--color-healthcare", "#C7BAEB"), "line-width": 2, "line-dasharray": [3, 2] } },
       { id: "affectedRoads", type: "line", source: "affectedRoads", paint: { "line-color": ["match", ["get", "status"], "blocked", token("--color-danger", "#F2A59A"), token("--color-warning", "#F0C48A")], "line-width": 5, "line-dasharray": [2, 1] } },
       { id: "syntheticUtilities", type: "circle", source: "syntheticUtilities", paint: { "circle-color": token("--color-warning", "#F0C48A"), "circle-radius": 5, "circle-stroke-color": token("--color-map-background", "#17191A"), "circle-stroke-width": 2 } },
@@ -129,6 +180,7 @@ export function LeedsMap({ state, showFlood, onSelect, overlays }: LeedsMapProps
   const [terrainElevation, setTerrainElevation] = useState<number | null>(null);
   const [camera, setCamera] = useState({ bearing: -25, pitch: 55, zoom: 14.8 });
   const [selectedAgentGroupId, setSelectedAgentGroupId] = useState<string | null>(null);
+  const [mobilityMode, setMobilityMode] = useState<MobilityMode>("pedestrians");
   const agentAssignments = useMemo(() => buildAgentMapAssignments(state), [state]);
   const agentAssignmentGroups = useMemo(() => groupAgentMapAssignments(agentAssignments), [agentAssignments]);
   const selectedAgentGroup = agentAssignmentGroups.find((group) => group.id === selectedAgentGroupId) ?? null;
@@ -243,6 +295,30 @@ export function LeedsMap({ state, showFlood, onSelect, overlays }: LeedsMapProps
     for (const name of ["responseZones", "affectedRoads", "affectedFacilities", "syntheticUtilities"] as const) (map.getSource(name) as GeoJSONSource | undefined)?.setData(geographicContext[name] as Collection);
   }, [ready, geographicContext]);
 
+  const mobilityOverlay = useMemo(() => mobilityFeatures(state, mobilityMode), [state.mobility, mobilityMode]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    (map.getSource("mobility-demand") as GeoJSONSource | undefined)?.setData(mobilityOverlay);
+  }, [ready, mobilityOverlay]);
+
+  useEffect(() => {
+    const scenarioId = state.mobility?.scenarioId;
+    const map = mapRef.current;
+    if (!map || !ready || !scenarioId) return;
+    const hotspot = MOBILITY_HOTSPOTS[scenarioId];
+    if (!hotspot) return;
+    const points = hotspot.route ?? hotspot.points;
+    if (points.length === 1) map.easeTo({ center: points[0], zoom: 15, duration: reducedMotion() ? 0 : 450 });
+    else {
+      const west = Math.min(...points.map(([longitude]) => longitude));
+      const east = Math.max(...points.map(([longitude]) => longitude));
+      const south = Math.min(...points.map(([, latitude]) => latitude));
+      const north = Math.max(...points.map(([, latitude]) => latitude));
+      map.fitBounds([[west, south], [east, north]], { padding: 88, maxZoom: 15, duration: reducedMotion() ? 0 : 450 });
+    }
+  }, [ready, state.mobility?.scenarioId]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready || agentAssignmentGroups.length === 0) return;
@@ -324,6 +400,7 @@ export function LeedsMap({ state, showFlood, onSelect, overlays }: LeedsMapProps
     <div className="leeds-map-stage" role="region" aria-label="Interactive 3D map of Leeds" aria-describedby="leeds-map-summary">
       <div ref={container} className="leeds-map-canvas" />
       <div className="leeds-map-label"><strong>Leeds, United Kingdom</strong><span>{geography?.vectorTiles ? "Real geography / borough vector coverage" : "Real geography / centre detail coverage"}</span></div>
+      {state.mobility?.scenarioId && <div className="leeds-mobility-tools" role="group" aria-label="Synthetic mobility map layer"><span>Coarse scenario pressure estimate</span><div><button type="button" aria-pressed={mobilityMode === "pedestrians"} onClick={() => setMobilityMode("pedestrians")}>Pedestrians</button><button type="button" aria-pressed={mobilityMode === "vehicles"} onClick={() => setMobilityMode("vehicles")}>Vehicles</button></div><small>Circle size and opacity show about {Math.round(mobilityPressure(state, mobilityMode) ?? 0)}% {mobilityMode === "vehicles" ? "vehicle" : "pedestrian"} congestion across the scenario’s associated synthetic corridors. They do not show local measured density. {MOBILITY_HOTSPOTS[state.mobility.scenarioId]?.note}; locations are approximate or assumed.</small></div>}
       {!ready && !error && <div className="leeds-map-message" role="status">Loading Leeds geography and 3D renderer…</div>}
       {error && <div className="leeds-map-message" role="alert"><strong>Map unavailable</strong><p>{error}</p>{rendererDiagnostic && <p className="leeds-map-diagnostic">{rendererDiagnostic}</p>}<button className="button" onClick={() => setRetry((value) => value + 1)}>Retry Leeds map</button></div>}
       {ready && <div className="leeds-camera-tools" aria-label="Map camera controls">

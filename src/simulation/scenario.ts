@@ -1,6 +1,7 @@
 import { CONTRACT_VERSION, type CityResource, type CityState, type District, type Facility, type Point, type Road, type ScenarioDefinition } from "../contracts";
 import { normaliseSeed, rounded, seededRandom } from "./determinism";
 import { DISTRICT_BLUEPRINTS, ROAD_BLUEPRINTS } from "./scenario-data";
+import { refreshMobility } from "./mobility";
 
 /** Fixed, versioned inputs for the repeatable multi-source demonstration. */
 export const CASCADE_SOURCES = [
@@ -87,7 +88,7 @@ export function createCity(seed: number = 42, runId?: string): CityState {
     releaseTick: null,
   })));
 
-  return {
+  const city: CityState = {
     schemaVersion: CONTRACT_VERSION,
     runId: runId ?? `city-${stableSeed}-0`,
     seed: stableSeed,
@@ -111,4 +112,6 @@ export function createCity(seed: number = 42, runId?: string): CityState {
     commandRecords: [],
     actionRecords: [],
   };
+  refreshMobility(city);
+  return city;
 }

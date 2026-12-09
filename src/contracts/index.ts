@@ -175,6 +175,38 @@ export interface ScenarioDefinition {
   mapHeight: number;
 }
 
+export const MOBILITY_SCENARIO_IDS = [
+  "university-induction", "otley-run", "leeds-united-matchday", "arena-event",
+] as const;
+export type MobilityScenarioId = (typeof MOBILITY_SCENARIO_IDS)[number];
+
+/** Mode-separated demand on the synthetic district corridors, not observed counts. */
+export interface MobilityFlow {
+  roadId: string;
+  baselineVehicleDemandPerTick: number;
+  vehicleDemandPerTick: number;
+  /** Signed persistent per-link route-plan allocation offset. */
+  vehicleRoutingAdjustmentPerTick?: number;
+  /** Actual current load after capacity, closures and validated actions. */
+  vehicleServedPerTick: number;
+  vehicleCapacityPerTick: number;
+  vehicleCongestion: number;
+  pedestrianDemandPerTick: number;
+  pedestrianServedPerTick: number;
+  pedestrianUnservedPerTick: number;
+  pedestrianCapacityPerTick: number;
+  pedestrianCongestion: number;
+}
+
+export interface MobilityState {
+  scenarioId: MobilityScenarioId | null;
+  startedAtTick: number | null;
+  assessedAtTick: number;
+  phase: string;
+  provenance: "synthetic-scenario-estimate";
+  flows: MobilityFlow[];
+}
+
 export interface CommandRecord {
   id: string;
   fingerprint: string;
@@ -206,6 +238,8 @@ export interface CityState {
   actionOutcomes: ActionOutcome[];
   commandRecords: CommandRecord[];
   actionRecords: ActionRecord[];
+  /** Synthetic mode-separated demand on the coarse simulation corridors. */
+  mobility?: MobilityState;
   /** Optional, bounded, source-derived index; operational behaviour remains synthetic. */
   geography?: GeographicContext;
 }
@@ -258,6 +292,7 @@ export type SimulationCommand = CommandContext & (
   /** Fixed, versioned simultaneous infrastructure crisis; no caller-defined effects. */
   | { type: "cascade" }
   | { type: "enable_leeds" }
+  | { type: "set_mobility_scenario"; scenarioId: MobilityScenarioId | null }
   | { type: "coordinate" }
   | { type: "recover" }
   | { type: "reset"; seed: number }
@@ -348,6 +383,12 @@ export function validateSimulationCommand(value: unknown): ValidationResult<Simu
   const fields = new Set(["id", "runId", "expectedRevision", "type"]);
   switch (value.type) {
     case "start": case "pause": case "coordinate": case "recover": case "cascade": case "enable_leeds": break;
+    case "set_mobility_scenario":
+      fields.add("scenarioId");
+      if (value.scenarioId !== null && !MOBILITY_SCENARIO_IDS.includes(value.scenarioId as MobilityScenarioId)) {
+        issues.push("scenarioId must be a supported mobility scenario or null");
+      }
+      break;
     case "step":
       fields.add("ticks");
       if (value.ticks !== undefined && (!isRevision(value.ticks) || value.ticks < 1 || value.ticks > 100)) {

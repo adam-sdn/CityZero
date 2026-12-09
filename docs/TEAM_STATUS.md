@@ -1,5 +1,35 @@
 # CityZero team status
 
+## Current mobility and map-delivery work — 2026-12-09
+
+The user authorised Leeds pedestrian/vehicle scenario planning and asked why the
+deployed map is blank. The likely delivery cause was confirmed: the map manifest
+referenced a tile API backed by Git-ignored `data/geospatial/tiles`, so a clean
+Vercel checkout returned empty tiles. The pipeline now publishes versioned gzip
+MVT assets under `public/geospatial/tiles/` and configures static MVT/gzip/cache/
+OSM-attribution headers. The package contains 2,034 tiles (54,256,593 compressed
+bytes) across six layers. Local asset/provenance QA and all 106 automated Node
+tests pass; typecheck and production build pass. The signed-in deployed browser
+check remains unverified. The supplied preview redirects to Vercel sign-in.
+
+Mobility work adds four deterministic synthetic scenarios: University induction,
+an explicitly assumed Otley Run corridor, Leeds United matchday and First Direct
+Arena event. Pedestrian and vehicle estimates, capacity and congestion remain
+separate; event hotspots and map pressure are labeled approximate/coarse estimates.
+The 15-corridor simulation is not a street-level routing graph, and no observed
+traffic or crowd-count data is integrated. Transport advice describes candidate
+vehicle reroutes as corridor heuristics; explicit coordination may apply validated
+actions. Selecting an event refreshes advice without applying it. Restricted-road
+throughput received an independent QA correction, including a regression for
+restricted-service caps. Do not claim globally optimal plans or live movement
+forecasts.
+
+**Current status:** implementation, independent core QA, automated checks and
+production build are complete. Visual screenshot and browser route/header
+acceptance remain open because the Vercel preview is access-protected and local
+Playwright startup could not be verified. The user's earlier push authorization
+was specifically for a redeployable snapshot; no unrelated changes are included.
+
 ## Current accepted MVP and handoff — 2026-12-07
 
 The orchestrator accepts the bounded local Leeds MVP after independent L1-QA:

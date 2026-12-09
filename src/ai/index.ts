@@ -100,13 +100,15 @@ function availableResources(state: CityState, kind: ResourceKind, targetId?: str
 /** Read-only feasibility, not a route allocation: engine rechecks and selects the
  * actual corridor at commit. Include multi-hop links, matching its capacity and
  * closure preconditions without importing or mutating the simulation engine. */
-function hasAlternateCorridor(state: CityState, disrupted: Road): boolean {
+/** Read-only feasibility check; restricted roads expose only 45% nominal capacity. */
+export function hasAlternateCorridor(state: CityState, disrupted: Road): boolean {
   const queue = [disrupted.fromDistrictId];
   const visited = new Set(queue);
   for (let index = 0; index < queue.length; index++) {
     const current = queue[index];
     for (const road of state.roads) {
-      if (road.id === disrupted.id || road.status === "blocked" || road.load >= road.capacity) continue;
+      const effectiveCapacity = road.capacity * (road.status === "restricted" ? 0.45 : 1);
+      if (road.id === disrupted.id || road.status === "blocked" || road.load >= effectiveCapacity) continue;
       const neighbour = road.fromDistrictId === current ? road.toDistrictId
         : road.toDistrictId === current ? road.fromDistrictId : undefined;
       if (!neighbour) continue;
@@ -177,6 +179,24 @@ function localPolicy(state: CityState, agentId: RuntimeAgentKind, geographicObse
       const floodAt = (districtId: string) => state.districts.find((district) => district.id === districtId)?.floodLevel ?? 0;
       observations.push(`${disrupted.length} road link(s) are restricted, blocked or heavily congested.`,
         `${availableResources(state, "repair_crew").length} repair crew(s) are shared with energy restoration.`);
+      if (state.mobility?.scenarioId) {
+        const scenarioNames = {
+          "university-induction": "University induction",
+          "otley-run": "Otley Run",
+          "leeds-united-matchday": "Leeds United matchday",
+          "arena-event": "Arena event",
+        } as const;
+        const vehicleDemand = state.mobility.flows.reduce((sum, flow) => sum + flow.vehicleDemandPerTick, 0);
+        const vehicleCapacity = state.mobility.flows.reduce((sum, flow) => sum + flow.vehicleCapacityPerTick, 0);
+        const pedestrianDemand = state.mobility.flows.reduce((sum, flow) => sum + flow.pedestrianDemandPerTick, 0);
+        const pedestrianCapacity = state.mobility.flows.reduce((sum, flow) => sum + flow.pedestrianCapacityPerTick, 0);
+        observations.push(
+          `${scenarioNames[state.mobility.scenarioId]} / ${state.mobility.phase}: deterministic synthetic scenario estimate at logical tick ${state.mobility.assessedAtTick}; this is not observed live traffic or attendance.`,
+          `Vehicle demand estimate: ${vehicleDemand} vehicles/tick against ${vehicleCapacity} modeled capacity; ${disrupted.length} corridor(s) currently meet the vehicle disruption threshold.`,
+          `Pedestrian demand estimate: ${pedestrianDemand} pedestrians/tick against ${pedestrianCapacity} modeled capacity; mode units are separate and the existing reroute action does not change pedestrian flows.`,
+          "Planning scope: corridor-level heuristic on the synthetic district graph; no globally optimal or street-level route is claimed.",
+        );
+      }
       dependencies = [
         { agentId: "emergency", reason: "Prioritise corridors needed for evacuation and response." },
         { agentId: "energy", reason: "Coordinate scarce repair units instead of assigning the same crew twice." },
@@ -192,8 +212,12 @@ function localPolicy(state: CityState, agentId: RuntimeAgentKind, geographicObse
         const reroutable = disrupted.find((road) => road.status !== "blocked" && road.load > 0
           && hasAlternateCorridor(state, road));
         if (reroutable) add(proposal(state, agentId, "reroute", reroutable.id, 2,
-          `${reroutable.name} is under pressure and has a connected nonblocked alternate corridor with spare capacity.`,
-          "Reduce demand on the stressed link by redistributing traffic; no repair crew is consumed."));
+          state.mobility?.scenarioId
+            ? `${reroutable.name} is under synthetic ${state.mobility.scenarioId} vehicle pressure and a connected nonblocked corridor has spare modeled capacity. This is a corridor-level heuristic for operator review; it does not establish a globally optimal route.`
+            : `${reroutable.name} is under pressure and has a connected nonblocked alternate corridor with spare capacity.`,
+          state.mobility?.scenarioId
+            ? "Planning option: redistribute some synthetic vehicle demand from this corridor through a connected alternate. The simulation rechecks route continuity and spare capacity before applying it. This action leaves pedestrian flows unchanged; review emergency access and local pedestrian tradeoffs."
+            : "Reduce demand on the stressed link by redistributing traffic; no repair crew is consumed."));
       }
       if (disrupted.length && !proposals.length) observations.push("Waiting for safe access, an alternate route or an available repair crew; no unsafe clearance was proposed.");
       break;

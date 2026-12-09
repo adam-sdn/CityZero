@@ -98,10 +98,11 @@ Python GIS environment and ingest the verified public data. Then run:
 npm run geo:tiles
 ```
 
-Large raw, intermediate and generated MVT caches remain ignored by Git. The tile
-API requires the generated local data/geospatial/tiles directory; a source-only
-checkout must execute the pipeline before expecting complete map layers. It does
-not call a paid provider or download tiles during normal operation. Native MVT
+Large raw and intermediate GIS inputs remain ignored by Git. The reproducible,
+versioned MVT outputs are published under `public/geospatial/tiles/` so clean
+Git-based Vercel deployments include the map assets. `npm run geo:tiles` rebuilds
+them from the processed borough inputs; the pipeline does not call a paid provider
+or download tiles during normal operation. Native MVT
 zoom14 is overzoomed at closer camera views. Height tagging is incomplete; source
 heights are distinguished from levels/LiDAR/default estimates. Terrain comes from
 a downsampled 2022 composite; centre-only sampling and synthetic operational

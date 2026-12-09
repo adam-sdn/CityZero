@@ -541,6 +541,32 @@ h1 { font-size: clamp(34px, 4vw, 54px); font-weight: 500; letter-spacing: -.025e
 .scenario-panel .scenario-footnote { border-color: #3A3A3A; color: #D0D0D0; }
 .scenario-panel .button { border-radius: 2px; }
 .scenario-panel .button.primary { color: #171717; }
+.mobility-control { border-top: 1px solid #3A3A3A; margin-top: 17px; padding-top: 14px; }
+.mobility-control .scenario-select { margin: 0; }
+.mobility-focus { margin: 9px 0 12px; color: #E8E8E8; font-size: 11px; line-height: 1.5; }
+.mobility-metrics { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid #3A3A3A; margin-bottom: 10px; }
+.mobility-metrics > div { padding: 10px 8px 10px 0; min-width: 0; }
+.mobility-metrics > div + div { border-inline-start: 1px solid #3A3A3A; padding-inline-start: 10px; }
+.mobility-metrics span, .mobility-metrics strong, .mobility-metrics small { display: block; }
+.mobility-metrics span { color: #D0D0D0; font-size: 11px; }
+.mobility-metrics strong { color: #FFFFFF; font-size: 12px; font-weight: 500; margin-top: 4px; }
+.mobility-metrics small { color: #BDBDBD; font-size: 10px; line-height: 1.45; margin-top: 4px; }
+.mobility-unserved { color: #FFB3AB; font-size: 11px; margin: 0 0 9px; line-height: 1.5; }
+.mobility-provenance { color: #D0D0D0; font-size: 10px; line-height: 1.55; margin: 10px 0; }
+.scenario-panel .mobility-coordinate { width: 100%; justify-content: center; min-height: 40px; border-color: #555; color: #FFF; background: transparent; }
+.scenario-panel .mobility-coordinate:hover { background: #242424; }
+.mobility-advice { border-top: 1px solid #3A3A3A; margin-top: 12px; padding-top: 11px; color: #D0D0D0; font-size: 10px; line-height: 1.55; }
+.mobility-advice > strong { display: block; color: #FFF; font-size: 11px; font-weight: 500; margin-bottom: 5px; }
+.mobility-advice p { margin: 0 0 6px; }
+.mobility-proposal { border-inline-start: 2px solid #B4E816; padding-inline-start: 9px; margin-top: 9px; }
+.mobility-proposal b { color: #FFF; font-weight: 500; text-transform: capitalize; }
+.leeds-mobility-tools { position: absolute; z-index: 4; left: 14px; top: 74px; max-width: min(340px, calc(100% - 28px)); padding: 9px 10px 8px; border: 1px solid rgba(255,255,255,.32); background: rgba(23,23,23,.94); color: #FFF; }
+.leeds-mobility-tools > span { display: block; color: #D0D0D0; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+.leeds-mobility-tools > div { display: flex; gap: 4px; }
+.leeds-mobility-tools button { min-height: 32px; padding: 5px 8px; border: 1px solid #555; border-radius: 2px; background: transparent; color: #FFF; font: inherit; font-size: 11px; cursor: pointer; }
+.leeds-mobility-tools button[aria-pressed="true"] { border-color: #B4E816; color: #171717; background: #B4E816; }
+.leeds-mobility-tools small { display: block; max-width: 34ch; color: #D0D0D0; font-size: 10px; line-height: 1.4; margin-top: 6px; }
+.leeds-mobility-tools :focus-visible { outline: 2px solid #B4E816; outline-offset: 2px; }
 .agent-row, .network-row, .timeline-event, .asset-table td { border-color: var(--color-border); }
 .agent-avatar, .network-row, .asset-detail { background: transparent; }
 .agent-avatar { border-radius: 2px; border-color: var(--color-border); }
@@ -589,5 +615,8 @@ h1 { font-size: clamp(34px, 4vw, 54px); font-weight: 500; letter-spacing: -.025e
   .metric-card:first-child { padding-inline-start: 12px; }
   .map-legend, .map-footer { padding-inline: 12px; }
   .scenario-panel { padding-inline: 12px; }
+  .leeds-mobility-tools { left: 10px; top: 82px; }
+  .mobility-metrics { grid-template-columns: 1fr; }
+  .mobility-metrics > div + div { border-inline-start: 0; border-top: 1px solid #3A3A3A; padding-inline-start: 0; }
   .app-footer { flex-direction: column; }
 }

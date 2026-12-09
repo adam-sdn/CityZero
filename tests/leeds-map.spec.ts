@@ -50,22 +50,26 @@ test('Leeds QA: actual MapLibre worker, terrain, camera, local tiles and borough
   page.on('request', (request) => requests.push(request.url()));
   page.on('response', (response) => {
     if (response.ok()) assets.push(response.url());
-    if (!response.ok() && /\/(api\/geospatial\/tiles|geospatial\/terrain)\//.test(response.url())) failedTiles.push(`${response.status()} ${response.url()}`);
+    if (!response.ok() && /\/(geospatial\/tiles|geospatial\/terrain)\//.test(response.url())) failedTiles.push(`${response.status()} ${response.url()}`);
   });
   const overviewLoaded = page.waitForResponse((response) => response.url().endsWith('/geospatial/overview.geojson') && response.ok());
   await openLeeds(page);
   expect(assets.some((url) => /\/vendor\/maplibre\/[\d.]+\/maplibre-gl-worker\.mjs$/.test(url))).toBe(true);
-  expect(assets.some((url) => /\/api\/geospatial\/tiles\/buildings\/.+\?v=[a-f0-9]{16}&delivery=mvt1$/.test(url))).toBe(true);
+  expect(assets.some((url) => /\/geospatial\/tiles\/[a-f0-9]{16}\/buildings\/\d+\/\d+\/\d+\.pbf\.gz$/.test(url))).toBe(true);
   expect(assets.some((url) => /\/geospatial\/terrain\/.+\.png$/.test(url))).toBe(true);
   const metadata = await (await page.request.get('/geospatial/vector-tiles.json')).json();
-  const actualTile = await page.request.get(`/api/geospatial/tiles/buildings/14/8121/5275?v=${metadata.data_version}&delivery=mvt1`);
+  const tileUrl = (layer: string, z: number, x: number, y: number) => metadata.tiles[0]
+    .replace('{layer}', layer).replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
+  const actualTile = await page.request.get(tileUrl('buildings', 14, 8121, 5275));
   expect(actualTile.status()).toBe(200);
+  expect(actualTile.headers()['content-encoding']).toBe('gzip');
+  expect(actualTile.headers()['content-type']).toContain('application/vnd.mapbox-vector-tile');
   const decoded = new VectorTile(new PbfReader(await actualTile.body()));
   expect(decoded.layers.buildings.length).toBeGreaterThan(0);
-  const largeResponse = await page.request.get(`/api/geospatial/tiles/buildings/11/1015/659?v=${metadata.data_version}&delivery=mvt1`);
+  const largeResponse = await page.request.get(tileUrl('buildings', 11, 1015, 659));
   expect(largeResponse.status()).toBe(200);
   const largeBody = await largeResponse.body();
-  const expectedBody = gunzipSync(readFileSync(`data/geospatial/tiles/${metadata.data_version}/buildings/11/1015/659.pbf.gz`));
+  const expectedBody = gunzipSync(readFileSync(`public/geospatial/tiles/${metadata.data_version}/buildings/11/1015/659.pbf.gz`));
   const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
   expect(largeBody.length).toBeGreaterThan(8 * 1024 * 1024);
   expect(largeBody.length).toBeLessThanOrEqual(16 * 1024 * 1024);

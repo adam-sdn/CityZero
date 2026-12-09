@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
 import { GET as tileGET } from '../src/app/api/geospatial/tiles/[layer]/[z]/[x]/[y]/route';
@@ -18,13 +19,9 @@ function xyz(longitude: number, latitude: number, z = 14) {
 async function tile(layer: string, longitude: number, latitude: number) {
   const coordinates = xyz(longitude, latitude);
   const metadata = JSON.parse(readFileSync('public/geospatial/vector-tiles.json', 'utf8'));
-  assert.match(metadata.tiles[0], /\?v=[a-f0-9]{16}$/);
-  const response = await tileGET(new Request(`http://localhost/api/geospatial/tiles?v=${metadata.data_version}`), { params: Promise.resolve({ layer, ...coordinates }) });
-  assert.equal(response.status, 200, `${layer} known location`);
-  assert.equal(response.headers.get('content-encoding'), null, 'serve decoded protobuf and let HTTP handle compression');
-  assert.match(response.headers.get('content-type')!, /mapbox-vector-tile/);
-  assert.match(response.headers.get('x-data-source')!, /ODbL/);
-  const decoded = new VectorTile(new PbfReader(new Uint8Array(await response.arrayBuffer())));
+  assert.match(metadata.tiles[0], new RegExp(`/tiles/${metadata.data_version}/\\{layer\\}/\\{z\\}/\\{x\\}/\\{y\\}\\.pbf\\.gz$`));
+  const compressed = readFileSync(`public/geospatial/tiles/${metadata.data_version}/${layer}/${coordinates.z}/${coordinates.x}/${coordinates.y}.pbf.gz`);
+  const decoded = new VectorTile(new PbfReader(gunzipSync(compressed)));
   assert.deepEqual(Object.keys(decoded.layers), [layer]);
   return { decoded: decoded.layers[layer], coordinates };
 }
@@ -160,12 +157,8 @@ test('Leeds QA: spatial line/polygon predicate detects crossing geometry, exclud
 
 test('Leeds QA: valid 11.6MB low-zoom borough building tile decodes within the bounded transport limit', async () => {
   const metadata = JSON.parse(readFileSync('public/geospatial/vector-tiles.json', 'utf8'));
-  const response = await tileGET(new Request(`http://localhost/api/geospatial/tiles?v=${metadata.data_version}&delivery=mvt1`), {
-    params: Promise.resolve({ layer: 'buildings', z: '11', x: '1015', y: '659' }),
-  });
-  assert.equal(response.status, 200, 'an acquired legitimate source tile must not fail the arbitrary decoded-size cap');
-  assert.equal(response.headers.get('content-encoding'), null);
-  const bytes = new Uint8Array(await response.arrayBuffer());
+  const compressed = readFileSync(`public/geospatial/tiles/${metadata.data_version}/buildings/11/1015/659.pbf.gz`);
+  const bytes = gunzipSync(compressed);
   assert.ok(bytes.length > 8 * 1024 * 1024 && bytes.length <= 16 * 1024 * 1024);
   const decoded = new VectorTile(new PbfReader(bytes));
   assert.ok(decoded.layers.buildings.length > 0);

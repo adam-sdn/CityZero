@@ -18,8 +18,10 @@ export async function GET(request: Request, context: { params: Promise<TileParam
   }
   const version = new URL(request.url).searchParams.get('v');
   if (version !== null && !/^[a-f0-9]{16}$/.test(version)) return Response.json({ error: 'Invalid tile version.' }, { status: 400 });
-  // Versioned builds prevent refreshed source data from exposing orphaned old tiles.
-  const base = join(process.cwd(), 'data/geospatial/tiles');
+  // Keep the compatibility endpoint aligned with the same deployable versioned
+  // asset set used directly by MapLibre. Clean deployments do not have ignored
+  // `data/geospatial/tiles` build output.
+  const base = join(process.cwd(), 'public/geospatial/tiles');
   const path = join(version ? join(base, version) : base, layer, String(zoom), String(column), `${row}.pbf.gz`);
   try {
     // Cached tiles are compressed on disk. Send protobuf bytes and let the HTTP

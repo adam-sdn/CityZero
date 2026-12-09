@@ -21,6 +21,7 @@ import { clamp, rounded } from "./determinism";
 import { FLOOD_NEIGHBOURS } from "./scenario-data";
 import { CASCADE_SCENARIO, CASCADE_SOURCES, createCity } from "./scenario";
 import { attachLeedsGeography, validateGeographicAction } from "../geospatial";
+import { refreshMobility } from "./mobility";
 
 const CAPABILITIES: Record<RuntimeAgentKind, readonly ActionKind[]> = {
   emergency: ["evacuate"],
@@ -43,6 +44,10 @@ function compareIds(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
+function effectiveRoadCapacity(road: Road): number {
+  return road.capacity * (road.status === "restricted" ? 0.45 : 1);
+}
+
 function fingerprintAction(action: ActionProposal): string {
   return JSON.stringify([action.id, action.runId, action.expectedRevision, action.agentId, action.kind, action.targetId, [...action.resourceIds].sort(), action.priority, action.reason, action.expectedImpact, [...(action.sourceFeatureIds ?? [])].sort()]);
 }
@@ -50,6 +55,7 @@ function fingerprintAction(action: ActionProposal): string {
 function fingerprintCommand(command: SimulationCommand): string {
   const detail = command.type === "flood" ? [command.districtId, command.severity]
     : command.type === "step" ? [command.ticks ?? 1]
+      : command.type === "set_mobility_scenario" ? [command.scenarioId]
       : command.type === "reset" ? [command.seed] : [];
   return JSON.stringify([command.id, command.runId, command.expectedRevision, command.type, ...detail]);
 }
@@ -246,6 +252,7 @@ function stepTick(state: CityState): void {
     }
   }
   refreshInfrastructure(state, true);
+  refreshMobility(state);
 }
 
 function commandError(state: CityState, code: string, message: string, issues?: string[]): SimulationResult {
@@ -282,6 +289,22 @@ export function applyCommand(state: CityState, command: SimulationCommand): Simu
         return commandError(state, "PRECONDITION_FAILED", "Recover or reset the schematic flood before enabling Leeds: one affected sector is outside the mapped river model.");
       }
       addEvent(next, "system", "info", "Leeds geography enabled. Response zones, utility networks and incident behaviour remain synthetic; mapped roads and hospital references retain real source identifiers.");
+      break;
+    }
+    case "set_mobility_scenario": {
+      next.mobility = {
+        scenarioId: value.scenarioId,
+        startedAtTick: value.scenarioId ? next.tick : null,
+        assessedAtTick: next.tick,
+        phase: value.scenarioId ? "early arrivals" : "baseline",
+        provenance: "synthetic-scenario-estimate",
+        flows: next.mobility?.flows.map((flow) => ({ ...flow, vehicleRoutingAdjustmentPerTick: 0 })) ?? [],
+      };
+      refreshMobility(next);
+      const selected = value.scenarioId;
+      addEvent(next, "system", "info", selected
+        ? `Synthetic mobility scenario selected: ${selected}. Pedestrian and vehicle demand are estimates on coarse simulation corridors, not observed Leeds counts.`
+        : "Synthetic event demand cleared; baseline simulated traffic restored.");
       break;
     }
     case "start":
@@ -324,6 +347,7 @@ export function applyCommand(state: CityState, command: SimulationCommand): Simu
       addEvent(next, "system", "info", "A fresh coordinated response cycle was requested from all five runtime agents.");
       break;
   }
+  if (value.type !== "set_mobility_scenario" && next.mobility) refreshMobility(next);
   next.commandRecords.push({ id: value.id, fingerprint, revision: next.revision, outcomes: [] });
   return { state: next, outcomes: [] };
 }
@@ -340,7 +364,7 @@ function alternateRoute(state: CityState, disrupted: Road): Road[] | undefined {
     if (visited.has(current.districtId)) continue;
     visited.add(current.districtId);
     if (current.districtId === disrupted.toDistrictId) return current.route;
-    const candidates = state.roads.filter((road) => road.id !== disrupted.id && road.status !== "blocked" && road.load < road.capacity && (road.fromDistrictId === current.districtId || road.toDistrictId === current.districtId)).sort((a, b) => compareIds(a.id, b.id));
+    const candidates = state.roads.filter((road) => road.id !== disrupted.id && road.status !== "blocked" && road.load < effectiveRoadCapacity(road) && (road.fromDistrictId === current.districtId || road.toDistrictId === current.districtId)).sort((a, b) => compareIds(a.id, b.id));
     for (const road of candidates) {
       const neighbour = road.fromDistrictId === current.districtId ? road.toDistrictId : road.fromDistrictId;
       if (!visited.has(neighbour)) queue.push({ districtId: neighbour, cost: current.cost + road.travelTime + road.congestion / 50, route: [...current.route, road] });
@@ -450,7 +474,7 @@ function applyLegalAction(state: CityState, proposal: ActionProposal): string {
       break;
     case "reroute": {
       const route = alternateRoute(state, road!)!;
-      const moved = rounded(Math.min(road!.load * 0.4, ...route.map((alternate) => alternate.capacity - alternate.load)));
+      const moved = rounded(Math.min(road!.load * 0.4, ...route.map((alternate) => effectiveRoadCapacity(alternate) - alternate.load)));
       for (const alternate of route) alternate.load = rounded(alternate.load + moved);
       road!.load = rounded(road!.load - moved);
       message = `Traffic control rerouted ${moved} vehicles per tick away from ${road!.name} via ${route.map((alternate) => alternate.name).join(" → ")}.`;
@@ -511,7 +535,22 @@ export function applyProposals(state: CityState, proposals: unknown[]): Simulati
     const actionId = proposal?.id ?? `invalid-${state.revision}-${candidate.index}`;
     const agentId = proposal?.agentId ?? "emergency";
     const targetId = proposal?.targetId ?? "unknown";
+    const priorRoadLoads = !rejection && proposal?.kind === "reroute"
+      ? new Map(next.roads.map((road) => [road.id, road.load]))
+      : undefined;
     const message = rejection ? rejection.message : applyLegalAction(next, proposal!);
+    if (!rejection && proposal?.kind === "reroute" && priorRoadLoads) {
+      for (const flow of next.mobility?.flows ?? []) {
+        const road = next.roads.find((item) => item.id === flow.roadId);
+        const before = priorRoadLoads.get(flow.roadId);
+        if (!road || before === undefined) continue;
+        const delta = rounded(road.load - before);
+        flow.vehicleRoutingAdjustmentPerTick = rounded((flow.vehicleRoutingAdjustmentPerTick ?? 0) + delta);
+        flow.vehicleDemandPerTick = Math.max(0, rounded(flow.vehicleDemandPerTick + delta));
+        flow.vehicleServedPerTick = road.load;
+        flow.vehicleCongestion = road.status === "blocked" ? 100 : rounded(Math.min(200, flow.vehicleDemandPerTick / Math.max(1, road.capacity * (road.status === "restricted" ? 0.45 : 1)) * 100));
+      }
+    }
     const outcome: ActionOutcome = {
       id: `outcome-${revision}-${next.actionOutcomes.length + 1}`,
       actionId, agentId, targetId,
@@ -536,6 +575,12 @@ export function applyProposals(state: CityState, proposals: unknown[]): Simulati
   if (!addedRecords) return { state, outcomes };
   next.revision = revision;
   // A rejected-only batch must not recompute (and thereby change) domain values.
-  if (outcomes.some((outcome) => outcome.status === "applied" && outcome.revision === revision)) refreshInfrastructure(next);
+  if (outcomes.some((outcome) => outcome.status === "applied" && outcome.revision === revision)) {
+    refreshInfrastructure(next);
+    for (const flow of next.mobility?.flows ?? []) {
+      const road = next.roads.find((item) => item.id === flow.roadId);
+      if (road) flow.vehicleServedPerTick = road.load;
+    }
+  }
   return { state: next, outcomes };
 }

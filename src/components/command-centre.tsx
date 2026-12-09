@@ -9,9 +9,10 @@ import {
 } from "lucide-react";
 import { RUNTIME_AGENT_KINDS } from "../contracts";
 import type {
-  CityState, CommandContext, FloodSeverity, RuntimeAgentKind,
+  CityState, CommandContext, FloodSeverity, MobilityScenarioId, RuntimeAgentKind,
   SimulationApiResponse, SimulationCommand,
 } from "../contracts";
+import { MOBILITY_SCENARIOS } from "../simulation/mobility";
 import { CityMap } from "./city-map";
 
 type CommandInput = {
@@ -218,6 +219,15 @@ export function CommandCentre() {
   const operational = city.facilities.filter((facility) => facility.status === "operational").length;
   const openRoads = city.roads.filter((road) => road.status === "open").length;
   const availableResources = city.resources.filter((resource) => resource.status === "available").length;
+  const mobility = city.mobility;
+  const vehicleDemand = mobility?.flows.reduce((sum, flow) => sum + flow.vehicleDemandPerTick, 0) ?? 0;
+  const vehicleCapacity = mobility?.flows.reduce((sum, flow) => sum + flow.vehicleCapacityPerTick, 0) ?? 0;
+  const vehicleServed = mobility?.flows.reduce((sum, flow) => sum + flow.vehicleServedPerTick, 0) ?? 0;
+  const pedestrianDemand = mobility?.flows.reduce((sum, flow) => sum + flow.pedestrianDemandPerTick, 0) ?? 0;
+  const pedestrianCapacity = mobility?.flows.reduce((sum, flow) => sum + flow.pedestrianCapacityPerTick, 0) ?? 0;
+  const pedestrianServed = mobility?.flows.reduce((sum, flow) => sum + flow.pedestrianServedPerTick, 0) ?? 0;
+  const pedestrianUnserved = mobility?.flows.reduce((sum, flow) => sum + flow.pedestrianUnservedPerTick, 0) ?? 0;
+  const mobilityReport = [...city.agentReports].reverse().find((entry) => entry.agentId === "transport");
   const activeIncidents = city.incidents.filter((incident) => incident.status === "active");
   const affectedDistricts = city.districts.filter((district) => district.floodLevel > 0);
   const selectedFacility = city.facilities.find((facility) => facility.id === selectedId);
@@ -289,6 +299,25 @@ export function CommandCentre() {
               <label htmlFor="flood-district" className="field-label">Target district<span> {city.districts.length} available</span></label><select className="scenario-select" id="flood-district" name="flood-district" value={districtId} onChange={(event) => setDistrictId(event.target.value)} disabled={busy}>{city.districts.map((district) => <option key={district.id} value={district.id}>{district.name}</option>)}</select>
               <label htmlFor="flood-severity" className="field-label">Incident severity<strong>{severity === 1 ? "Critical · P1" : severity === 2 ? "Moderate · P2" : "Minor · P3"}</strong></label><input id="flood-severity" name="flood-severity" className="severity-control" type="range" min="1" max="3" step="1" value={4 - severity} aria-valuetext={severity === 1 ? "Critical severity 1" : severity === 2 ? "Moderate severity 2" : "Minor severity 3"} onChange={(event) => setSeverity((4 - Number(event.target.value)) as FloodSeverity)} disabled={busy} /><div className="range-caption"><span>MINOR</span><span>MODERATE</span><span>CRITICAL</span></div>
               <div className="scenario-buttons"><button className="button danger" disabled={mutationBlocked || !districtId} onClick={() => void send({ type: "flood", districtId, severity })}><Waves size={14}  aria-hidden="true" />{pending === "flood" ? "Triggering flood…" : "Trigger flood event"}<ArrowRight size={13}  aria-hidden="true" /></button><button className="button cascade" disabled={mutationBlocked} onClick={() => void send({ type: "cascade" })}><Siren size={14} aria-hidden="true" />{pending === "cascade" ? "Starting cascade…" : "Trigger cascade scenario"}</button><p className="cascade-note">Two simultaneous flood sources test connected roads, power, water and healthcare. Agents assess the resulting state.</p><button className="button primary" disabled={mutationBlocked} onClick={() => void send({ type: "coordinate" })}><Network size={14}  aria-hidden="true" />{pending === "coordinate" ? "Coordinating…" : "Coordinate response"}</button><button className="button ghost" disabled={mutationBlocked} onClick={() => void send({ type: "recover" })}><RefreshCw size={12}  aria-hidden="true" />Advance recovery</button></div>
+              <div className="mobility-control">
+                <label htmlFor="mobility-scenario" className="field-label">Urban movement scenario</label>
+                <select id="mobility-scenario" name="mobility-scenario" className="scenario-select" value={mobility?.scenarioId ?? ""} disabled={mutationBlocked} onChange={(event) => void send({ type: "set_mobility_scenario", scenarioId: (event.target.value || null) as MobilityScenarioId | null })}>
+                  <option value="">Baseline city movement</option>
+                  {MOBILITY_SCENARIOS.map((scenario) => <option value={scenario.id} key={scenario.id}>{scenario.name}</option>)}
+                </select>
+                {mobility?.scenarioId ? <>
+                  <p className="mobility-focus">{MOBILITY_SCENARIOS.find((scenario) => scenario.id === mobility.scenarioId)?.focus} · {mobility.phase} · {tickLabel(mobility.assessedAtTick)}</p>
+                  <div className="mobility-metrics" aria-label="Synthetic mobility scenario estimates">
+                    <div><span>Vehicles per tick</span><strong className="mono">{formatNumber(vehicleDemand)} demand / {formatNumber(vehicleServed)} served</strong><small>Estimated movement · modeled capacity {formatNumber(vehicleCapacity)}</small></div>
+                    <div><span>Pedestrians per tick</span><strong className="mono">{formatNumber(pedestrianDemand)} demand / {formatNumber(pedestrianServed)} served</strong><small>Estimated movement · modeled capacity {formatNumber(pedestrianCapacity)}</small></div>
+                  </div>
+                  {pedestrianUnserved > 0 && <p className="mobility-unserved">{formatNumber(pedestrianUnserved)} pedestrian movements exceed the modeled corridor capacity this tick.</p>}
+                  <p className="mobility-provenance">Scenario estimates only. Demand is synthetic and deterministic; corridors are coarse simulation links, not measured Leeds counts or street-level forecasts.</p>
+                  <button className="button mobility-coordinate" disabled={mutationBlocked} onClick={() => void send({ type: "coordinate" })}><Route size={13} aria-hidden="true" />{pending === "coordinate" ? "Coordinating agents…" : "Coordinate response · actions may apply"}</button>
+                  <p className="mobility-provenance">Valid agent proposals may change simulation state. Review applied and rejected outcomes in the Response agents panel.</p>
+                  {mobilityReport && <div className="mobility-advice" aria-live="polite"><strong>Transport agent · corridor advice</strong><p>{mobilityReport.summary}</p>{mobilityReport.observations.filter((observation) => observation.includes("synthetic scenario estimate") || observation.includes("heuristic")).map((observation, index) => <p key={index}>{observation}</p>)}{mobilityReport.proposals.filter((proposal) => proposal.agentId === "transport").map((proposal) => <div className="mobility-proposal" key={proposal.id}><b>Proposed {proposal.kind.replaceAll("_", " ")}</b><p>{proposal.reason}</p><p>{proposal.expectedImpact}</p></div>)}</div>}
+                </> : <p className="mobility-provenance">Select a scenario to compare synthetic pedestrian and vehicle pressure on the city’s modelled corridors.</p>}
+              </div>
               <div className="scenario-footnote"><Info size={12}  aria-hidden="true" /><span>Simulation only. Floods affect roads, utilities and healthcare. Every response is validated before it changes the city.</span></div>
             </div></section>
 

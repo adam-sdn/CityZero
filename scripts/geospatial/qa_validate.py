@@ -93,11 +93,11 @@ def main():
     assert tiles['recipe_sha256'] == sha(ROOT / 'scripts/geospatial/build-vector-tiles.mjs')
     source_hashes = {name: tiles['layers'][name]['source_sha256'] for name in LAYERS}
     version = hashlib.sha256(json.dumps({'sourceHashes': source_hashes, 'recipeHash': tiles['recipe_sha256']}, separators=(',', ':')).encode()).hexdigest()[:16]
-    assert tiles['data_version'] == version and f'?v={version}' in tiles['tiles'][0]
+    assert tiles['data_version'] == version and f'/tiles/{version}/{{layer}}/{{z}}/{{x}}/{{y}}.pbf.gz' in tiles['tiles'][0]
     tile_count = 0
     for name in LAYERS:
         assert tiles['layers'][name]['source_sha256'] == sha(ROOT / 'data/geospatial/processed' / f'{name}.geojson'), ('stale MVT', name)
-        paths = list((ROOT / 'data/geospatial/tiles' / version / name).rglob('*.pbf.gz'))
+        paths = list((PUBLIC / 'tiles' / version / name).rglob('*.pbf.gz'))
         assert len(paths) == tiles['layers'][name]['tiles']
         tile_count += len(paths)
     provenance = load(ROOT / 'src/geospatial/index-provenance.json')

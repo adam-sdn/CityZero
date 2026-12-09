@@ -129,9 +129,24 @@ Existing user approval boundaries remain unchanged.
 | L1-D08 | Deduplicate after final clipping and preserve alternate source IDs | Independent QA found one collision introduced by AOI clipping; deterministic correction retains provenance |
 | L1-D09 | Bound decoded response to16MiB, not8MiB | One legitimate11.6MB overview tile exceeded initial cap; source and actual HTTP regression required |
 
-No costs, deployment, destructive repository changes or GitHub push were authorised
-or performed. Current acceptance awaits the final independent browser and targeted
-size-cap production checks recorded in the delivery report.
+## Mobility planning and deployable map decisions — 2026-12-09
+
+| ID | Decision | Rationale and boundary |
+| --- | --- | --- |
+| MOB-D01 | Keep pedestrian and vehicle flows as separate seeded scenario estimates on the existing 15 synthetic corridors | No real Leeds traffic or pedestrian count dataset has been integrated; never present these values as observations |
+| MOB-D02 | Add fixed University induction, assumed Otley Run, Leeds United matchday and First Direct Arena event profiles with logical-tick phases | Demonstrates relevant city-planning scenarios without claiming an official route, live event schedule, or real crowd size |
+| MOB-D03 | Selecting a mobility scenario triggers read-only advice; explicit coordination is required before actions can apply | Scenario selection is for planning review and must not silently execute a reroute |
+| MOB-D04 | Transport reroute recommendations remain corridor-level vehicle heuristics; no global optimality or street-level routing claim | The six-district / 15-road simulation is not an OSM navigable network; pedestrian route allocation is not implemented |
+| MAP-D10 | Publish source/recipe-versioned gzip MVTs under tracked public assets and set explicit static MVT/gzip/immutable/ODbL headers | A fresh Vercel checkout lacked ignored local tiles and served 204; no paid tile provider or external deployment is added |
+| MOB-D05 | Count only usable capacity on restricted roads at 45% of nominal while assessing and applying reroutes | Prevents the planner and engine from routing into capacity already consumed under restriction |
+
+The app labels all new event movement as synthetic and all map focus locations as
+approximate/assumed. Full street-level planning requires a future agreed routable
+graph and suitable real counts; it is not part of this implementation batch.
+
+No costs, external deployment or destructive repository changes were authorised.
+The user later explicitly authorised a GitHub snapshot push for Vercel redeployment;
+the mobility/map follow-up is being validated before using that authorization.
 
 
 L1-D10: accept bounded local MVP after independent91Node/12browser/2focused checks,

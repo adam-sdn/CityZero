@@ -27,15 +27,16 @@ network/service restrictions need explicit blocker evidence and alternatives.
 
 ## Full-borough rendering refinement
 
-The local generated vector tile layer (root-owned build-vector-tiles.mjs and tile
-API route) renders all imported Leeds borough OSM geometry without shipping the
-259MB building intermediate to the browser. Run `npm run geo:tiles` after ingest.
-The 2,034 gzip MVT files remain in ignored data/geospatial/tiles; vector-tiles.json
-records source hashes, counts, bounds, zoom limits and ODbL attribution. Dynamic
-API accepts only six named layers and bounded numeric XYZ coordinates, never
-arbitrary paths. High camera zooms overzoom native14 tiles. Cached refresh output
-must be rebuilt after source changes, and browser checks must confirm real MVT
-features outside the original centre AOI. A bounded named feature catalogue gives
-keyboard selection; it is not an exhaustive place-search service. Full borough
-rendering does not expand the six-sector synthetic operational model or centre
-DTM/DSM building sample coverage. Both limits must remain visible.
+The generated vector tiles render all imported Leeds borough OSM geometry without
+shipping the 259MB building intermediate to the browser. Run `npm run geo:tiles`
+after ingest. The versioned gzip MVT assets are published under
+`public/geospatial/tiles/` and included in Git-based deployments; the manifest
+records source hashes, counts, bounds, zoom limits and ODbL attribution. Earlier
+deployments pointed to a function reading ignored `data/geospatial/tiles`, which
+is absent on a clean Vercel build and returned 204 for requested tiles. High camera
+zooms overzoom native14 tiles. Cached refresh output must be rebuilt after source
+changes, and browser checks must confirm real MVT features outside the original
+centre AOI. A bounded named feature catalogue gives keyboard selection; it is not
+an exhaustive place-search service. Full borough rendering does not expand the
+six-sector synthetic operational model or centre DTM/DSM building sample coverage.
+Both limits must remain visible.

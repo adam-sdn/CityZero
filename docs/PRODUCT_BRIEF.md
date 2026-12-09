@@ -110,3 +110,19 @@ explicitly distinct. No photorealistic/physical-forecast claim. This authorises
 free public downloads; it does not authorise purchases, deployment or a GitHub push.
 The permanent DESIGN_SYSTEM identity and independent QA gates continue to apply.
 Current detailed tasks and acceptance: geospatial/LEEDS_PLAN.md.
+
+## Leeds mobility planning scenarios (authorised 2026-12-09)
+
+The command centre may demonstrate separate pedestrian and vehicle movement,
+congestion pressure, and transport-agent planning suggestions for University
+induction, an explicitly assumed Otley Run corridor, Leeds United matchday and a
+First Direct Arena event. Current profiles are deterministic synthetic estimates
+over the existing coarse 15-corridor simulation; event focus markers are approximate.
+They are not live traffic, measured pedestrian counts, official event operations or
+street-level forecasts. The transport agent may propose heuristic vehicle reroutes
+for simulation validation; pedestrian route allocation and globally optimal urban
+planning are not implemented. Use a read-only assessment on scenario selection and
+require explicit coordination before applying validated actions. Future real-world
+planning would require source-backed counts, a routable street/footway network and
+new acceptance criteria; do not silently imply those are present. Current work is
+tracked in the mobility section of `BACKLOG.md`.

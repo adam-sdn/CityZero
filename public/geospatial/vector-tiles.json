@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "data_version": "27a57525065d658c",
-  "recipe_sha256": "41a23a86e7b88cdbd855623007f42afa840273d6bbda282a64697e1a2369f672",
+  "data_version": "1bf61ae51d59b25f",
+  "recipe_sha256": "2f307389d909ddd1090fad5e4e83bc292117f1a2f519eb7d0f68d11c7ff458a9",
   "bounds": [
     -1.80042422664219,
     53.6989837098924,
@@ -11,7 +11,7 @@
   "minzoom": 10,
   "maxzoom": 14,
   "tiles": [
-    "/api/geospatial/tiles/{layer}/{z}/{x}/{y}?v=27a57525065d658c"
+    "/geospatial/tiles/1bf61ae51d59b25f/{layer}/{z}/{x}/{y}.pbf.gz"
   ],
   "attribution": "© OpenStreetMap contributors",
   "licence": "ODbL-1.0",

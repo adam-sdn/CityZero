@@ -177,9 +177,18 @@ At zoom10 detailed borough MVT takes over. overview-provenance.json records all
 source/recipe hashes, fields, counts and limits. Native building extrusions begin
 at zoom12. The bounded borough catalogue is not exhaustive place search.
 
-Tile files remain gzip-compressed on disk under source/recipe-versioned directories.
-The API returns decoded protobuf with a finite16MiB bound; HTTP compression is
-owned by Next. delivery=mvt1 separates transport from older malformed cache entries.
+Tile files are emitted as gzip-compressed, source/recipe-versioned assets under
+`public/geospatial/tiles/{data_version}/`. They are deployable with Git-based
+Vercel builds; this is intentional because ignored local-only `data/` files are
+not present in a clean deployment. Static responses must use
+`Content-Type: application/vnd.mapbox-vector-tile` and
+`Content-Encoding: gzip` so browsers decode the protobuf bytes. The manifest uses
+versioned URLs and the source hashes and ODbL attribution remain alongside it.
+The bounded API route remains available for local compatibility, but the map no
+longer depends on function filesystem tracing or absent ignored files. MapLibre
+worker resources are local, version-paired, BSD-licenced and prepared by
+postinstall/prebuild/predev. Do not infer actual map success from HTTP200 alone;
+retain real-renderer, actual HTTP decode, terrain and screenshot acceptance tests.
 MapLibre worker resources are local, version-paired, BSD-licenced and prepared by
 postinstall/prebuild/predev. Do not infer actual map success from HTTP200 alone;
 retain real-renderer, actual HTTPdecode, terrain and screenshot acceptance tests.

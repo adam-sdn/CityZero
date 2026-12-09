@@ -9,7 +9,6 @@ import vtpbf from 'vt-pbf';
 
 const root = resolve(import.meta.dirname, '../..');
 const processed = join(root, 'data/geospatial/processed');
-const tileRoot = join(root, 'data/geospatial/tiles');
 const publicDir = join(root, 'public/geospatial');
 const boundary = JSON.parse(await readFile(join(publicDir, 'leeds-boundary.geojson'), 'utf8'));
 const bounds = boundary.bbox;
@@ -24,12 +23,14 @@ for (const name of names) {
 // Include the build recipe, so changed processing cannot reuse a stale tile URL.
 const recipeHash = createHash('sha256').update(await readFile(new URL(import.meta.url))).digest('hex');
 const dataVersion = createHash('sha256').update(JSON.stringify({ sourceHashes, recipeHash })).digest('hex').slice(0, 16);
-const output = join(tileRoot, dataVersion);
+// Publish versioned static tiles with the application. Previously these lived
+// under ignored `data/`, so clean Vercel builds served 204 for every missing tile.
+const output = join(publicDir, 'tiles', dataVersion);
 const keep = new Set(['source_id', 'name', 'kind', 'source', 'osm_id', 'osm_type', 'verified_geography',
   'height_m', 'height_source', 'height_is_estimated', 'levels', 'ground_elevation_m',
   'ground_elevation_source', 'surface_elevation_m', 'highway', 'railway', 'waterway', 'amenity', 'emergency']);
 const manifest = { version: 1, data_version: dataVersion, recipe_sha256: recipeHash, bounds, minzoom: 10, maxzoom: 14,
-  tiles: [`/api/geospatial/tiles/{layer}/{z}/{x}/{y}?v=${dataVersion}`],
+  tiles: [`/geospatial/tiles/${dataVersion}/{layer}/{z}/{x}/{y}.pbf.gz`],
   attribution: '© OpenStreetMap contributors', licence: 'ODbL-1.0',
   licence_url: 'https://www.openstreetmap.org/copyright',
   coverage: 'OSM features clipped to official Leeds E08000035; source completeness varies', layers: {} };
@@ -73,4 +74,4 @@ for (const name of names) {
 }
 await writeFile(join(publicDir, 'feature-catalog.json'), JSON.stringify(catalogue));
 await writeFile(join(publicDir, 'vector-tiles.json'), JSON.stringify(manifest, null, 2));
-console.log('Full-borough vector tile delivery ready. Raw/intermediate/tile caches remain ignored.');
+console.log('Full-borough vector tile delivery ready as versioned, deployable static assets.');
