@@ -14,11 +14,11 @@ export const HOME_VIEW: MapViewState = { longitude: -1.5505, latitude: 53.7962, 
 
 /** Camera stops for the guided fly-through. */
 export const TOUR: { label: string; view: MapViewState; hold: number }[] = [
-  { label: "Leeds city centre", view: { longitude: -1.5455, latitude: 53.7978, zoom: 15.4, pitch: 62, bearing: 18 }, hold: 2200 },
-  { label: "Leeds Station and the River Aire", view: { longitude: -1.5482, latitude: 53.7944, zoom: 16.1, pitch: 66, bearing: -32 }, hold: 2200 },
-  { label: "Kirkstall Road floodplain", view: { longitude: -1.5715, latitude: 53.8028, zoom: 15.2, pitch: 58, bearing: 62 }, hold: 2200 },
-  { label: "University quarter", view: { longitude: -1.5535, latitude: 53.8062, zoom: 15.5, pitch: 60, bearing: 140 }, hold: 2200 },
-  { label: "Elland Road", view: { longitude: -1.5705, latitude: 53.7792, zoom: 15.3, pitch: 60, bearing: -110 }, hold: 2200 },
+  { label: "Leeds city centre", view: { longitude: -1.5455, latitude: 53.7978, zoom: 15.4, pitch: 62, bearing: 18 }, hold: 1600 },
+  { label: "Leeds Station and the River Aire", view: { longitude: -1.5482, latitude: 53.7944, zoom: 16.1, pitch: 66, bearing: -32 }, hold: 1600 },
+  { label: "Kirkstall Road floodplain", view: { longitude: -1.5715, latitude: 53.8028, zoom: 15.2, pitch: 58, bearing: 62 }, hold: 1600 },
+  { label: "University quarter", view: { longitude: -1.5535, latitude: 53.8062, zoom: 15.5, pitch: 60, bearing: 140 }, hold: 1600 },
+  { label: "Elland Road", view: { longitude: -1.5705, latitude: 53.7792, zoom: 15.3, pitch: 60, bearing: -110 }, hold: 1600 },
   { label: "Leeds", view: HOME_VIEW, hold: 0 },
 ];
 
@@ -52,6 +52,8 @@ function congestionColour(x: number, closed: boolean): RGBA {
   if (x < 1.2) return [242, 136, 70, 245];
   return [236, 72, 72, 255];
 }
+
+const GROUND: LonLat[][] = [[[-1.62, 53.76], [-1.49, 53.76], [-1.49, 53.84], [-1.62, 53.84]]];
 
 /** Nudges labels of neighbouring places apart. */
 const LABEL_ANCHOR: Record<string, "start" | "end"> = { "leeds-station": "end", trinity: "start", lgi: "end", "kirkgate-market": "start", briggate: "end", arena: "start" };
@@ -101,7 +103,7 @@ export function TwinMap({ network, places, buildings, context, snapshot, layers,
     timers.current = [];
     let delay = 0;
     TOUR.forEach((stop, i) => {
-      const duration = i === 0 ? 3200 : 3800;
+      const duration = i === 0 ? 3000 : 3400;
       timers.current.push(window.setTimeout(() => {
         onTourStep?.(stop.label);
         setViewState({ ...stop.view, transitionDuration: duration, transitionInterpolator: new FlyToInterpolator({ curve: 1.3 }) });
@@ -168,14 +170,19 @@ export function TwinMap({ network, places, buildings, context, snapshot, layers,
   }
   const pulse = (Math.sin(tick / 260) + 1) / 2;
 
-  const major = places.filter((p) => ["station", "hospital", "campus", "stadium", "venue", "civic", "retail", "landmark"].includes(p.kind));
+  // Stable data arrays: a new array makes deck.gl recompute that layer's attributes, and the
+  // animation clock re-renders this component about 20 times a second.
+  const major = useMemo(() => places.filter((p) => ["station", "hospital", "campus", "stadium", "venue", "civic", "retail", "landmark"].includes(p.kind)), [places]);
+  const waterways = useMemo(() => (context?.waterways.length ? context.waterways : [{ p: RIVER_AIRE as LonLat[], k: "river" }, { p: LEEDS_LIVERPOOL_CANAL as LonLat[], k: "canal" }]), [context]);
+  const heatCells = useMemo(() => cells.filter((c) => c.v > (layers.heat === "vehicles" ? 1.5 : 70)), [cells, layers.heat]);
+  const routeData = useMemo(() => (route ? { naive: [route.naive], smart: [route.smart], ends: [route.smart.path[0], route.smart.path[route.smart.path.length - 1]] } : null), [route]);
 
   const layerList = [
-    new SolidPolygonLayer({ id: "ground", data: [[[-1.62, 53.76], [-1.49, 53.76], [-1.49, 53.84], [-1.62, 53.84]]], getPolygon: (d: LonLat[]) => d, getFillColor: [13, 21, 25, 255], pickable: true }),
+    new SolidPolygonLayer({ id: "ground", data: GROUND, getPolygon: (d: LonLat[]) => d, getFillColor: [13, 21, 25, 255], pickable: true }),
     !!context?.parks.length && new SolidPolygonLayer({ id: "parks", data: context.parks, getPolygon: (d: LonLat[]) => d, getFillColor: [22, 44, 36, 255] }),
     !!context?.water.length && new SolidPolygonLayer({ id: "water", data: context.water, getPolygon: (d: LonLat[]) => d, getFillColor: [26, 70, 98, 255] }),
     new PathLayer({
-      id: "waterways", data: context?.waterways.length ? context.waterways : [{ p: RIVER_AIRE as LonLat[], k: "river" }, { p: LEEDS_LIVERPOOL_CANAL as LonLat[], k: "canal" }],
+      id: "waterways", data: waterways,
       getPath: (d: { p: LonLat[] }) => d.p, getWidth: (d: { k: string }) => (d.k === "river" ? 34 : 14), widthUnits: "meters", getColor: [38, 96, 132, 255], jointRounded: true, capRounded: true,
     }),
     new PathLayer({
@@ -198,23 +205,23 @@ export function TwinMap({ network, places, buildings, context, snapshot, layers,
       opacity: layers.heat === "off" ? 1 : 0.88,
     }),
     layers.heat !== "off" && new ColumnLayer({
-      id: "heat", data: cells.filter((c) => c.v > (layers.heat === "vehicles" ? 1.5 : 70)), diskResolution: 4, radius: 40, angle: 45, opacity: 0.92, extruded: true, pickable: true,
+      id: "heat", data: heatCells, diskResolution: 4, radius: 40, angle: 45, opacity: 0.92, extruded: true, pickable: true,
       getPosition: (d: { at: LonLat }) => d.at,
       getElevation: (d: { v: number }) => (layers.heat === "vehicles" ? Math.min(260, d.v * 2.4) : Math.min(300, d.v * 0.06)),
       getFillColor: (d: { v: number }) => ramp(d.v, layers.heat === "vehicles" ? VEHICLE_RAMP : PEOPLE_RAMP),
       material: { ambient: 0.6, diffuse: 0.5 }, updateTriggers: { getFillColor: [layers.heat], getElevation: [layers.heat] },
       transitions: { getElevation: 500 },
     }),
-    route && new PathLayer({ id: "route-usual", data: [route.naive], getPath: (d: { path: LonLat[] }) => d.path, getWidth: 9, widthUnits: "meters", widthMinPixels: 3, getColor: [236, 241, 243, 150], jointRounded: true, capRounded: true, parameters: { depthTest: false } }),
-    route && new PathLayer({ id: "route-casing", data: [route.smart], getPath: (d: { path: LonLat[] }) => d.path, getWidth: 30, widthUnits: "meters", widthMinPixels: 9, getColor: [6, 12, 16, 210], jointRounded: true, capRounded: true, parameters: { depthTest: false } }),
-    route && new PathLayer({ id: "route-smart", data: [route.smart], getPath: (d: { path: LonLat[] }) => d.path, getWidth: 16, widthUnits: "meters", widthMinPixels: 5, getColor: [96, 228, 255, 255], jointRounded: true, capRounded: true, parameters: { depthTest: false } }),
+    routeData && new PathLayer({ id: "route-usual", data: routeData.naive, getPath: (d: { path: LonLat[] }) => d.path, getWidth: 9, widthUnits: "meters", widthMinPixels: 3, getColor: [236, 241, 243, 150], jointRounded: true, capRounded: true, parameters: { depthTest: false } }),
+    routeData && new PathLayer({ id: "route-casing", data: routeData.smart, getPath: (d: { path: LonLat[] }) => d.path, getWidth: 30, widthUnits: "meters", widthMinPixels: 9, getColor: [6, 12, 16, 210], jointRounded: true, capRounded: true, parameters: { depthTest: false } }),
+    routeData && new PathLayer({ id: "route-smart", data: routeData.smart, getPath: (d: { path: LonLat[] }) => d.path, getWidth: 16, widthUnits: "meters", widthMinPixels: 5, getColor: [96, 228, 255, 255], jointRounded: true, capRounded: true, parameters: { depthTest: false } }),
     markerAt && new ScatterplotLayer({ id: "route-marker", data: [markerAt], getPosition: (d: LonLat) => d, getRadius: 26, radiusMinPixels: 7, getFillColor: [255, 255, 255, 255], stroked: true, getLineColor: [96, 228, 255, 255], lineWidthMinPixels: 3, parameters: { depthTest: false } }),
-    route && new ScatterplotLayer({ id: "route-ends", data: [route.smart.path[0], route.smart.path[route.smart.path.length - 1]], getPosition: (d: LonLat) => d, getRadius: 30, radiusMinPixels: 8, getFillColor: (_d: LonLat, { index }: { index: number }) => (index === 0 ? [96, 228, 255, 255] : [255, 196, 92, 255]), stroked: true, getLineColor: [10, 16, 21, 255], lineWidthMinPixels: 2, parameters: { depthTest: false } }),
+    routeData && new ScatterplotLayer({ id: "route-ends", data: routeData.ends, getPosition: (d: LonLat) => d, getRadius: 30, radiusMinPixels: 8, getFillColor: (_d: LonLat, { index }: { index: number }) => (index === 0 ? [96, 228, 255, 255] : [255, 196, 92, 255]), stroked: true, getLineColor: [10, 16, 21, 255], lineWidthMinPixels: 2, parameters: { depthTest: false } }),
     snapshot && new ScatterplotLayer({
       id: "hotspots", data: snapshot.hotspots, getPosition: (d: Snapshot["hotspots"][number]) => d.at, stroked: true, filled: false,
-      getRadius: (d: Snapshot["hotspots"][number]) => (d.severity === "critical" ? 150 : 110) * (0.7 + pulse * 0.5), lineWidthMinPixels: 2.5,
+      getRadius: (d: Snapshot["hotspots"][number]) => (d.severity === "critical" ? 150 : 110), radiusScale: 0.7 + pulse * 0.5, lineWidthMinPixels: 2.5,
       getLineColor: (d: Snapshot["hotspots"][number]) => (d.severity === "critical" ? [238, 92, 86, 230] : d.severity === "warning" ? [240, 186, 96, 220] : [139, 223, 206, 180]),
-      updateTriggers: { getRadius: [tick] }, parameters: { depthTest: false },
+      parameters: { depthTest: false },
     }),
     layers.labels && new TextLayer({
       id: "labels", data: major, getPosition: (d: Place) => [...d.at, 60] as unknown as LonLat, getText: (d: Place) => d.name, getSize: 13, sizeUnits: "pixels",

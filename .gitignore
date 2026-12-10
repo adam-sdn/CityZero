@@ -10,4 +10,6 @@ playwright-report/
 !.env.example
 data/raw/
 demo/output/
+demo/dry/
+demo/trial/
 .scratch/

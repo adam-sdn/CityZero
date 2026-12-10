@@ -78,8 +78,8 @@
 .tw-event b { display: block; color: var(--text); font-size: 12.5px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-event small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
 .tw-panel > .tw-btn:not(.primary) { border-style: dashed; }
-.tw-switch { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px; border-radius: 8px; background: #131d23; border: 1px solid #1f2a32; cursor: pointer; }
-.tw-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.tw-switch { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px; border-radius: 8px; background: #131d23; border: 1px solid #1f2a32; cursor: pointer; }
+.tw-switch input { position: absolute; left: 8px; top: 8px; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .tw-switch-ui { width: 34px; height: 20px; border-radius: 999px; background: #26323b; position: relative; margin-top: 2px; transition: background 160ms ease; }
 .tw-switch-ui::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #9aa8b1; transition: transform 160ms var(--ease-out), background 160ms ease; }
 .tw-switch input:checked + .tw-switch-ui { background: #2c6b5f; }

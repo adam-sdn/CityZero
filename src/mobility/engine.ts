@@ -620,8 +620,10 @@ export function planRoute(s: Scenario, fromInput: string | LonLat, toInput: stri
   const saved = Math.max(0, Math.round((naive.minutes - smart.minutes) * 10) / 10);
   const reasons: string[] = [];
   if (blockedNames.length) reasons.push(`the usual route is blocked on ${blockedNames.slice(0, 2).join(' and ')}`);
-  const live = model.events.filter((e) => e.active).map((e) => EVENT_PROFILES[e.event.kind].label.toLowerCase());
-  if (live.length) reasons.push(`it accounts for the ${[...new Set(live)].join(' and ')}`);
+  const phrase = (e: ScenarioEvent) => (e.kind === 'roadworks' ? `roadworks on ${e.street}` : e.kind === 'match-day' ? 'match at Elland Road' : e.kind === 'concert' ? 'arena concert'
+    : e.kind === 'flood' ? 'River Aire flood' : e.kind === 'open-day' ? 'University open day' : 'Christmas market');
+  const live = model.events.filter((e) => e.active).map((e) => phrase(e.event));
+  if (live.length) reasons.push(`it accounts for the ${[...new Set(live)].join(' and the ')}`);
   const explanation = saved >= 1
     ? `Take ${smart.streets.slice(0, 3).join(', ') || 'the suggested route'}: ${smart.minutes} min instead of ${naive.minutes} min on the usual route${avoided.length ? `, avoiding ${avoided.slice(0, 2).join(' and ')}` : ''}. ${reasons.length ? `This is because ${reasons.join(', and ')}.` : ''}`.trim()
     : `The usual route is still the best: about ${smart.minutes} min via ${smart.streets.slice(0, 3).join(', ') || 'local streets'}.`;
