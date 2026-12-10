@@ -1,6 +1,26 @@
 # CityZero product brief
 
-Updated: 2026-12-06. Owner: Chief Engineering Orchestrator.
+Updated: 2026-12-10. Owner: Chief Engineering Orchestrator.
+
+## Milestone 2: Leeds digital twin (approved 2026-12-10)
+
+The user approved expanding CITYZERO into an urban planning simulation of Leeds with a
+dashboard built around a 3D model of the city, for a hackathon entry. Agreed scope:
+
+- People and vehicle density heat maps that react to events: roadworks, university
+  open days, match days, arena concerts, the Christmas market and River Aire floods.
+- A time-of-day and day-of-week model.
+- Agents that plan optimal routes between two places for six modes (drive, bus, cycle,
+  walk, step-free, ambulance), aware of live conditions.
+- Measured what-if fixes with a before/after scorecard.
+- Plain-English questions to five specialist agents.
+- A council briefing.
+
+Runtime agents use an OpenAI-compatible model (GitHub Models free tier by default) through
+validated engine tools, with deterministic rule-based agents as the offline fallback. The
+engine stays the only source of truth. Outputs are modelled estimates, not calibrated
+forecasts. Details, evidence and limits: `MILESTONE_2_LEEDS_TWIN.md`. Milestone 1's
+command centre remains at `/operations`.
 
 ## Purpose and current scope
 

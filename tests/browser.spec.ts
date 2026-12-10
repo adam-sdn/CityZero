@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { RUNTIME_AGENT_KINDS, type CityState, type SimulationApiResponse, type SimulationCommand, type SnapshotResponse } from '../src/contracts';
 
 async function openCity(page: Page) {
-  await page.goto('/');
+  await page.goto('/operations');
   await expect(page.getByRole('heading', { name: 'City command centre', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Run simulation', exact: true })).toBeEnabled();
 }
@@ -134,7 +134,7 @@ test('a hanging initial snapshot reaches its deadline, releases reconnect and th
   await page.clock.install({ time: new Date('2026-12-06T17:00:00Z') });
   let held = 0;
   await page.route('**/api/simulation**', () => { held++; });
-  await page.goto('/');
+  await page.goto('/operations');
   await expect(page.getByRole('heading', { name: 'Bringing the city online', exact: true })).toBeVisible();
   await expect.poll(() => held).toBeGreaterThan(0);
   const aborted = page.waitForEvent('requestfailed', (request) => request.url().includes('/api/simulation'));

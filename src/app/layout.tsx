@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'CITYZERO — Urban resilience command centre',
-  description: 'A deterministic urban digital twin with coordinated emergency-response agents.',
+  title: 'CITYZERO — Leeds digital twin',
+  description: 'A 3D digital twin of Leeds: crowds, traffic, events, floods, smart routing and AI planning agents.',
 };
 
 export const viewport: Viewport = {

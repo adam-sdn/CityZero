@@ -1,6 +1,21 @@
 # CityZero global backlog
 
-Updated: 2026-12-06. Owner and prioritisation authority: Chief Engineering Orchestrator.
+Updated: 2026-12-10. Owner and prioritisation authority: Chief Engineering Orchestrator.
+
+**Current: Milestone 2, Leeds digital twin, delivered locally** (approved by the user on
+2026-12-10). Evidence and limits: `MILESTONE_2_LEEDS_TWIN.md`.
+
+| Task | Priority | Status | Acceptance evidence / next step |
+| --- | --- | --- | --- |
+| M2-01 Leeds data pipeline | High | Partly done | Pipeline verified on a synthetic extract; real Geofabrik build blocked here (connection reset). Next: run `scripts/fetch-leeds-osm.sh` on an open connection |
+| M2-02 Mobility engine, events, flood, scorecard | High | Done | 82/82 Node tests incl. 20 twin tests |
+| M2-03 Routing for six modes with explanations | High | Done | Roadworks and Storm Eva reroute tests |
+| M2-04 OpenAI-compatible agents and fallback | High | Done (model path stub-verified) | Tool-loop, rejection and fallback tests; live GitHub Models call blocked by this environment's network layer |
+| M2-05 3D dashboard | High | Done | 7/7 Playwright scenarios; screenshot review |
+| M2-06 Council briefing | Medium | Done | Briefing test |
+| M2-07 Demo video (3–5 min) | High | In progress | `npm run demo:record` |
+| M2-08 Calibrate against Leeds counts / census / flood maps | Proposal | Not scheduled | Needs data sources and user approval |
+
 
 **Current: engineering review complete.** All five approved corrections are accepted after independent QA. No confirmed critical/high local finding remains open. Evidence: 62 Node tests, six browser scenarios, typecheck and production build. See `ENGINEERING_REVIEW.md` and `ACHIEVEMENTS.md`.
 

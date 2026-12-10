@@ -8,3 +8,6 @@ playwright-report/
 *.log
 .env*
 !.env.example
+data/raw/
+demo/output/
+.scratch/

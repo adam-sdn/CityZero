@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ElementType } from "react";
 import {
-  Activity, ArrowRight, Bot, Check, ChevronRight,
+  Activity, ArrowRight, Bot, Building2, Check, ChevronRight,
   CircleHelp, Clock3, Droplets, HeartPulse, Info, Layers, LayoutDashboard,
   LoaderCircle, Map, Network, Pause, Play, Radio, RefreshCw, RotateCcw,
   Route, ShieldCheck, Siren, SkipForward, Users, Waves, X, Zap,
@@ -234,6 +234,7 @@ export function CommandCentre() {
     <aside className="rail" aria-label="Workspace navigation">
       <a href="#main-content" className="rail-brand" aria-label="CityZero home"><CityZeroMark /></a>
       <nav className="rail-nav">
+        <a href="/" className="rail-link" aria-label="Leeds 3D twin" title="Leeds 3D twin"><Building2 size={19} strokeWidth={1.6} /></a>
         <a href="#main-content" className="rail-link active" aria-label="Command centre" title="Command centre"><LayoutDashboard size={19} strokeWidth={1.6} /></a>
         <a href="#digital-twin" className="rail-link" aria-label="City digital twin" title="City digital twin"><Map size={19} strokeWidth={1.6} /></a>
         <a href="#infrastructure" className="rail-link" aria-label="Infrastructure" title="Infrastructure"><Network size={19} strokeWidth={1.6} /></a>

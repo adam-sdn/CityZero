@@ -102,3 +102,17 @@ See `MILESTONE_1_REPORT.md` for complete results, limitations and improvement tr
 
 ENGINEERING_REVIEW.md records tradeoffs, risks and all proposal dispositions.
 Existing user approval boundaries remain unchanged.
+
+## Milestone 2 decisions (2026-12-10)
+
+| ID | Decision | Rationale / consequence |
+| --- | --- | --- |
+| M2-D01 | Expand to a Leeds digital twin on the user's explicit approval | The user asked for a Leeds planning simulation with a 3D city, event-driven heat maps, routing agents and other showcase features ("add all these features") |
+| M2-D02 | Keep a deterministic, stateless engine; every request sends the full scenario | Reproducible numbers, no server state to corrupt, simple to test and demo; no persistence |
+| M2-D03 | Agents use an OpenAI-compatible Chat Completions tool loop, defaulting to GitHub Models' free tier | The user chose OpenAI-family agents with no paid spend; OpenAI can be swapped in by environment variables |
+| M2-D04 | Agents act only through eight validated tools; replies without a model are built from engine results | Prevents invented figures and unvalidated state; the offline rule-based agents keep the demo working without a key |
+| M2-D05 | deck.gl for the 3D map without a basemap service | No tokens or paid tiles; the city is drawn from OpenStreetMap data or the built-in model |
+| M2-D06 | OpenStreetMap data from a Geofabrik extract converted offline; schematic model with procedural buildings and approximate landmarks as fallback | Overpass refused this environment; the fallback keeps the product usable and is labelled "Leeds street model" in the UI |
+| M2-D07 | The Milestone 1 command centre moves to `/operations`; the Leeds twin becomes `/` | Keeps all Milestone 1 behaviour and tests while making the twin the product's front door |
+| M2-D08 | The dashboard probes the model and shows "built-in rules" when it is unreachable | Honest status. In this environment, GitHub Models requests return a placeholder from the network layer |
+

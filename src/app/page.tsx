@@ -1,5 +1,6 @@
-import { CommandCentre } from "../components/command-centre";
+import { LeedsTwin } from "../components/twin/leeds-twin";
+import "./twin.css";
 
 export default function Page() {
-  return <CommandCentre />;
+  return <LeedsTwin />;
 }

@@ -2,6 +2,24 @@
 
 Updated: 2026-12-06. Owner: systems-architect; integration authority: Chief Engineering Orchestrator.
 
+## Leeds digital twin (Milestone 2)
+
+Milestone 2 adds a stateless planning twin beside the Milestone 1 coordinator:
+
+- `src/leeds/`: geography, places, river polylines and the schematic street model.
+- `src/mobility/`: the deterministic grid/flow/flood/scorecard engine and A* routing over
+  a compact CSR street graph (`data/leeds/network.json` when built from OpenStreetMap).
+- `src/agents/`: the OpenAI-compatible tool loop, eight validated tools, rule-based
+  fallback and briefing.
+- `src/app/api/twin/*`: JSON routes. Every request carries a full scenario, which
+  `validateScenario` checks strictly.
+- `src/components/twin/`: the deck.gl dashboard.
+
+Agents never write state directly. Each tool call builds a candidate scenario, the engine
+validates it, and the reply is built from engine results. Model credentials are read only
+on the server. `scripts/build-leeds-data.py` converts a Geofabrik extract offline;
+without it, the schematic network and procedural buildings are used.
+
 ## Current state
 
 Milestone 1 development is authorised. Adopt the TypeScript/Next.js modular design,

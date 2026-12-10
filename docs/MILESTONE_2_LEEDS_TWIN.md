@@ -1,0 +1,76 @@
+# Milestone 2: Leeds digital twin
+
+Updated: 2026-12-10. Owner: Chief Engineering Orchestrator.
+
+## Authorisation
+
+On 2026-12-10 the user approved expanding CITYZERO beyond the Milestone 1 simulation
+foundation into an urban planning digital twin of Leeds for a hackathon entry. They
+asked for "all these features":
+
+- A 3D model of Leeds city centre.
+- People and vehicle density heat maps that react to events such as roadworks and
+  university open days.
+- Agents that give optimal routes between two places on request.
+- Other useful planning features.
+
+The user chose OpenAI-compatible agents served free through GitHub Models, with the
+existing deterministic engine as the only source of truth. No paid service was
+activated and nothing was deployed externally.
+
+## Delivered
+
+| Area | What exists | Where |
+| --- | --- | --- |
+| 3D Leeds | deck.gl 3D map: extruded buildings, roads coloured by congestion, River Aire and canal, flood water, place labels, guided camera fly-through, hotspot pulses | `src/components/twin/twin-map.tsx`, `map-data.ts` |
+| City data | OpenStreetMap pipeline (Geofabrik extract → buildings, water, parks and a routable street graph); built-in schematic Leeds street model and procedural massing with real landmarks as fallback | `scripts/fetch-leeds-osm.sh`, `scripts/build-leeds-data.py`, `src/leeds/` |
+| Mobility engine | 100 m grid; land use; hourly profiles for weekday/Saturday/Sunday; events (open day, match day, roadworks, arena concert, Christmas market, River Aire flood); BPR congestion; flood depth; hotspots; scorecard (people, peak crowd, delay, 8-minute ambulance cover, congested/closed km, flooded buildings, CO₂) | `src/mobility/engine.ts`, `scenario.ts`, `types.ts` |
+| Routing | A* on a compact street graph for drive, bus, cycle, walk, step-free and ambulance; compares the usual route under today's conditions with the condition-aware route and explains the difference | `src/mobility/network.ts`, `routing.ts`, `engine.ts` (`planRoute`) |
+| What-if planning | Flood defences, park & ride, staggered exit, bus priority and signed diversions, each measured by re-simulation; before/after scorecard | `engine.ts` (`suggestInterventions`), dashboard |
+| Agents | Five specialists (Transport, Emergency, Healthcare, Energy, Water) behind one tool-calling loop on an OpenAI-compatible API (GitHub Models by default, OpenAI optional). Eight validated tools; every change passes `validateScenario`. Deterministic rule-based agents use the same tools when no model is reachable | `src/agents/` |
+| Council briefing | Situation, impact, hotspots and measured fixes in Markdown, from engine figures only, with a disclaimer; the model may reword but not add facts | `src/agents/briefing.ts` |
+| API | `GET /api/twin/network`, `POST /api/twin/{snapshot,route,suggest,assistant,briefing}`; origin, media type, size and schema checks | `src/app/api/twin/`, `src/application/twin-http.ts` |
+| Dashboard | `/` Leeds twin (scenarios, time slider and time-lapse, event editor, fixes, map layers, scorecard, chat, route planner, briefing, agent feed, hotspots). The Milestone 1 command centre moves to `/operations` | `src/components/twin/`, `src/app/page.tsx`, `src/app/operations/` |
+| Demo video | Scripted Playwright recording of the product, with captions and narration script | `scripts/demo/` (`npm run demo:record`) |
+
+## Configuration
+
+| Variable | Meaning |
+| --- | --- |
+| `CITYZERO_AI_API_KEY`, `GITHUB_TOKEN` or `OPENAI_API_KEY` | Model credential, read on the server only |
+| `CITYZERO_AI_BASE_URL` | Default `https://models.github.ai/inference` (or `https://api.openai.com/v1` with only `OPENAI_API_KEY`) |
+| `CITYZERO_AI_MODEL` | Default `openai/gpt-4.1-mini` on GitHub Models |
+| `CITYZERO_AI_DISABLED=1` | Force the rule-based agents |
+
+To build real OpenStreetMap data: `pip install osmium`, then `bash scripts/fetch-leeds-osm.sh`.
+The app picks up `public/data/leeds/*.json` and `data/leeds/network.json` automatically.
+
+## Verification (2026-12-10)
+
+- `npm test`: 82/82, including 20 new Leeds twin tests: engine determinism, event
+  effects, roadworks, Storm Eva and flood defences, routing for all six modes,
+  coordinates and unknown places, strict scenario validation, agent tool guards,
+  time parsing, rule-based intents, a stubbed model tool loop that rejects unknown and
+  malformed tool calls, model fallbacks, the reachability probe, configuration,
+  briefing content and API request validation.
+- `npm run typecheck`: clean. `npm run build`: succeeds, with `/` and `/operations` static.
+- Browser: 7/7 Playwright scenarios against the production build, including the six
+  Milestone 1 scenarios (now on `/operations`) and a new Leeds twin flow (map canvas,
+  roadworks preset raising delay, route planner, agent question, briefing).
+- Manual browser pass with screenshots of every feature, with no page errors.
+- OSM pipeline: verified end to end on a synthetic OSM extract. Conversion, the engine
+  loading `openstreetmap` data, routing and step-free avoidance of steps all work.
+
+## Limits and open items
+
+- **Real OSM data was not built in this environment.** The Overpass API refused the
+  session's address, and the Geofabrik download is reset by the network path. The
+  dashboard shows "Leeds street model": the schematic network and procedural buildings,
+  with landmarks at approximate positions. Run the fetch script on an ordinary
+  connection to switch to real footprints and streets.
+- **The AI model path is verified only with a stubbed transport.** In this environment,
+  requests to GitHub Models get a placeholder `OK` from the network layer, so the
+  dashboard reports "Agents · built-in rules", and answers come from the rule-based agents.
+- Figures are modelled estimates for discussion. They are not calibrated to Leeds traffic
+  counts, census data or Environment Agency flood models.
+- Runs are stateless requests; nothing is persisted.
