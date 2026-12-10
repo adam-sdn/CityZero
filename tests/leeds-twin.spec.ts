@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test('the Leeds twin loads the 3D map, reacts to scenarios and answers questions', async ({ page }) => {
+  // About 31,000 real building footprints: CI browsers without a GPU draw them slowly.
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');

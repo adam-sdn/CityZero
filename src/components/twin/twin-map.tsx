@@ -10,6 +10,18 @@ import type { NetworkView, RouteResult, Snapshot } from "../../mobility/types";
 
 import type { Building, CityContext, MapLayers } from "./map-data";
 
+const HOMES = new Set(["house", "detached", "semidetached_house", "terrace", "residential", "bungalow"]);
+/** Leeds is a red-brick city: terraces and houses get a muted brick tone, towers and offices stay stone grey. */
+function buildingColour(d: Building): [number, number, number, number] {
+  if (d.k === "pitch") return [44, 104, 70, 255];
+  if (d.k === "landmark") return [214, 222, 226, 255];
+  if (d.h > 40) return [158, 172, 182, 255];
+  if (d.k && HOMES.has(d.k)) return [124, 98, 90, 255];
+  if (d.k === "university" || d.k === "college" || d.k === "school") return [112, 112, 136, 255];
+  if (d.k === "industrial" || d.k === "warehouse") return [92, 104, 108, 255];
+  return [108, 124, 135, 255];
+}
+
 export const HOME_VIEW: MapViewState = { longitude: -1.5505, latitude: 53.7962, zoom: 13.9, pitch: 56, bearing: -18 };
 
 /** Camera stops for the guided fly-through. */
@@ -200,7 +212,7 @@ export function TwinMap({ network, places, buildings, context, snapshot, layers,
     layers.buildings && buildings.length > 0 && new PolygonLayer({
       id: "buildings", data: buildings, extruded: true, pickable: true, wireframe: false, stroked: false,
       getPolygon: (d: Building) => d.p, getElevation: (d: Building) => d.h,
-      getFillColor: (d: Building) => (d.k === "pitch" ? [44, 104, 70, 255] : d.k === "landmark" ? [196, 210, 214, 255] : d.h > 40 ? [150, 166, 176, 255] : [104, 120, 131, 255]),
+      getFillColor: buildingColour,
       material: { ambient: 0.35, diffuse: 0.6, shininess: 24, specularColor: [60, 64, 70] },
       opacity: layers.heat === "off" ? 1 : 0.88,
     }),

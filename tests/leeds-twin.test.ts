@@ -37,7 +37,8 @@ test('events change the heat maps where they happen', () => {
   assert.ok(sum(match.vehicles) > sum(quiet.vehicles), 'match traffic adds vehicles');
   assert.ok(match.hotspots.some((h) => /Elland Road/.test(h.title + h.detail)), 'a hotspot names Elland Road');
   const openDay = snapshot(preset('open-day'));
-  assert.ok(openDay.hotspots.some((h) => /University|Woodhouse|Leeds Beckett/i.test(h.title + h.detail)));
+  // The Precinct is the University of Leeds' main campus street.
+  assert.ok(openDay.hotspots.some((h) => /University|Woodhouse|Leeds Beckett|Precinct/i.test(h.title + h.detail)));
 });
 
 test('the time of day matters: night is quieter than the morning peak', () => {
@@ -72,17 +73,20 @@ test('Storm Eva floods buildings and cuts ambulance cover; flood defences measur
 // ---- Routing ----------------------------------------------------------------
 
 test('smart routes avoid roadworks and are never slower than the usual route', () => {
-  const r = planRoute(preset('roadworks'), 'bus-station', 'kirkstall-road', 'drive');
+  // From Kirkgate Market to the University the usual drive is along The Headrow.
+  const r = planRoute(preset('roadworks'), 'kirkgate-market', 'uni-leeds', 'drive');
   assert.ok(r.smart.minutes <= r.naive.minutes);
   assert.ok(r.minutesSaved >= 3, `expected a real saving, got ${r.minutesSaved}`);
+  assert.ok(!r.smart.streets.includes('The Headrow'));
   assert.ok(r.smart.path.length >= 2);
   assert.match(r.explanation, /min/);
 });
 
 test('ambulance routes go round flooded roads', () => {
-  const r = planRoute(preset('storm-eva'), 'headingley-stadium', 'lgi', 'emergency');
+  // From the Kirkstall Road floodplain the usual run to the LGI crosses flooded streets.
+  const r = planRoute(preset('storm-eva'), 'kirkstall-road', 'lgi', 'emergency');
   assert.ok(r.minutesSaved > 5);
-  assert.ok(!r.smart.streets.includes('Kirkstall Road'));
+  assert.match(r.explanation, /flood/i);
 });
 
 test('every mode returns a route between two city places, and step-free avoids steps', () => {

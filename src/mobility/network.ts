@@ -135,7 +135,7 @@ let cached: Network | undefined;
 export function loadNetwork(): Network {
   if (cached) return cached;
   const file = join(process.cwd(), 'data', 'leeds', 'network.json');
-  if (existsSync(file)) {
+  if (process.env.CITYZERO_LEEDS_DATA !== 'schematic' && existsSync(file)) {
     const raw = JSON.parse(readFileSync(file, 'utf8')) as RawNetwork;
     cached = buildNetwork(raw, 'openstreetmap');
   } else {

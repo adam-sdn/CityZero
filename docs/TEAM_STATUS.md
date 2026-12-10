@@ -4,9 +4,9 @@ Updated: 2026-12-10. Maintained by the Chief Engineering Orchestrator.
 
 **Current: Milestone 2 (Leeds digital twin) delivered locally.**
 - Evidence: 82/82 Node tests, 7/7 browser scenarios, typecheck and production build pass.
-- Blocked in this environment: the OpenStreetMap download and live GitHub Models calls.
-  The app runs on its built-in Leeds street model with rule-based agents until those work.
-- Demo video (M2-07) recorded from the final product; output in `demo/output/`.
+- Real Leeds map: OpenStreetMap buildings, streets, River Aire and parks (BBBike extract), committed.
+- Blocked in this environment: live GitHub Models calls; agents use built-in rules until a key is set.
+- Demo video (M2-07) recorded in `demo/output/` (before the real map; figures are from the schematic model).
 - Deployed with the user's approval: https://cityzero.vercel.app (production, from `leeds-digital-twin`).
 - See `MILESTONE_2_LEEDS_TWIN.md`. The Milestone 1 status below is historical.
 

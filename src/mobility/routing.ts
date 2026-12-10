@@ -142,10 +142,14 @@ export function shortestPath(net: Network, from: number, to: number, mode: Mode,
 export function retime(net: Network, path: PathResult, mode: Mode, c: Conditions): { minutes: number; blocked: number[] } {
   let minutes = 0;
   const blocked: number[] = [];
+  let inBlock = false;
   for (const edge of path.edges) {
     const t = edgeMinutes(net, edge, mode, c);
-    if (Number.isFinite(t)) minutes += t;
-    else { blocked.push(edge); minutes += BLOCKED_PENALTY_MINUTES + edgeMinutes(net, edge, mode, cachedFreeFlow(net)); }
+    if (Number.isFinite(t)) { minutes += t; inBlock = false; continue; }
+    // One wait-or-turn-back penalty per blocked stretch: a closed street is many short edges in the real network.
+    blocked.push(edge);
+    minutes += (inBlock ? 0 : BLOCKED_PENALTY_MINUTES) + edgeMinutes(net, edge, mode, cachedFreeFlow(net));
+    inBlock = true;
   }
   return { minutes: minutes + (mode === 'bus' ? BUS_WAIT_MINUTES : 0), blocked };
 }

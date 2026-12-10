@@ -232,6 +232,9 @@ export function LeedsTwin() {
               <TwinMap network={meta.network} places={meta.places} buildings={buildings} context={context} snapshot={snapshot} layers={layers}
                 route={route} pickMode={pickMode} onPick={onPick} tourToken={tourToken} onTourStep={setTourLabel} focus={focus} homeToken={homeToken} />
             ) : <div className="tw-map-loading">Loading Leeds…</div>}
+            {snapshot?.dataSource === "openstreetmap" && (
+              <a className="tw-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
+            )}
           </div>
 
           <div className="tw-map-top">

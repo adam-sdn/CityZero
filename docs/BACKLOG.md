@@ -7,7 +7,7 @@ Updated: 2026-12-10. Owner and prioritisation authority: Chief Engineering Orche
 
 | Task | Priority | Status | Acceptance evidence / next step |
 | --- | --- | --- | --- |
-| M2-01 Leeds data pipeline | High | Partly done | Pipeline verified on a synthetic extract; real Geofabrik build blocked here (connection reset). Next: run `scripts/fetch-leeds-osm.sh` on an open connection |
+| M2-01 Leeds data pipeline | High | Done | Real Leeds built from a BBBike OSM extract: 31,195 buildings with heights, 40,597 street edges, River Aire, parks; engine recalibrated; tests updated to real geography |
 | M2-02 Mobility engine, events, flood, scorecard | High | Done | 82/82 Node tests incl. 20 twin tests |
 | M2-03 Routing for six modes with explanations | High | Done | Roadworks and Storm Eva reroute tests |
 | M2-04 OpenAI-compatible agents and fallback | High | Done (model path stub-verified) | Tool-loop, rejection and fallback tests; live GitHub Models call blocked by this environment's network layer |

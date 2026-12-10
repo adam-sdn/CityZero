@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds CityZero's Leeds datasets from an OpenStreetMap extract (ODbL, (c) OpenStreetMap contributors).
 
-Input:  data/raw/west-yorkshire-latest.osm.pbf (download with scripts/fetch-leeds-osm.sh)
+Input:  an OSM extract covering Leeds, e.g. data/raw/bbbike/Leeds.osm.pbf (BBBike) or west-yorkshire-latest.osm.pbf (Geofabrik)
 Output: public/data/leeds/buildings.json  3D building footprints for the city core
         public/data/leeds/context.json    river, canal, water bodies and parks for rendering
         data/leeds/network.json           routable street graph for the study area (read by the server)
@@ -74,10 +74,57 @@ def height_of(tags):
             'warehouse': 9.0, 'university': 16.0, 'hospital': 18.0, 'church': 14.0, 'train_station': 16.0}.get(kind, 10.0)
 
 
+# Named landmarks drawn in a highlight colour (matched case-insensitively against the OSM name).
+LANDMARKS = {'bridgewater place', 'altus house', 'sky plaza', 'opal tower', 'candle house', 'west point', 'broadcasting tower',
+             'leeds town hall', 'leeds civic hall', 'parkinson building', 'corn exchange', 'royal armouries', 'first direct bank arena',
+             'trinity leeds', 'leeds kirkgate market (indoor)', 'victoria gate', 'merrion centre', 'minster church of st-peter-at-leeds',
+             'platform', 'the light', 'leeds railway station', 'leeds art gallery', 'leeds central library', 'the queens hotel'}
+
+
+def building_record(coords, tags):
+    name = tags.get('name', '')
+    kind = tags.get('building', 'yes')
+    h = height_of(tags)
+    lname = name.lower()
+    record = {'p': [[round(x, 5), round(y, 5)] for x, y in coords], 'h': round(h, 1), 'k': kind, 'n': name}
+    if lname in LANDMARKS or (name and h >= 60 and kind != 'parking' and 'car park' not in lname):
+        record['k'], record['t'] = 'landmark', kind  # 't' keeps the OSM building type for land use
+    return record
+
+
+def ring_ok(coords):
+    return len(coords) >= 4 and coords[0] == coords[-1]
+
+
 class Handler(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
         self.buildings, self.roads, self.water, self.parks, self.rivers = [], [], [], [], []
+
+    def area(self, a):
+        # Multipolygon relations (large buildings, the station, parks, reservoirs). Closed ways come through way().
+        if a.from_way():
+            return
+        tags = {t.k: t.v for t in a.tags}
+        is_building = 'building' in tags
+        is_water = tags.get('natural') == 'water' or tags.get('waterway') == 'riverbank'
+        is_park = tags.get('leisure') in ('park', 'pitch', 'garden') or tags.get('landuse') in ('grass', 'recreation_ground')
+        if not (is_building or is_water or is_park):
+            return
+        try:
+            rings = [[(round(n.lon, 6), round(n.lat, 6)) for n in ring] for ring in a.outer_rings()]
+        except osmium.InvalidLocationError:
+            return
+        for coords in rings:
+            if not ring_ok(coords):
+                continue
+            cx = sum(c[0] for c in coords) / len(coords)
+            cy = sum(c[1] for c in coords) / len(coords)
+            if is_building:
+                if inside(cx, cy, CORE):
+                    self.buildings.append(building_record(coords, tags))
+            elif inside(cx, cy, STUDY):
+                (self.water if is_water else self.parks).append([[round(x, 5), round(y, 5)] for x, y in coords])
 
     def way(self, w):
         tags = {t.k: t.v for t in w.tags}
@@ -94,8 +141,7 @@ class Handler(osmium.SimpleHandler):
             cx = sum(c[0] for c in coords) / len(coords)
             cy = sum(c[1] for c in coords) / len(coords)
             if inside(cx, cy, CORE):
-                self.buildings.append({'p': [[round(x, 5), round(y, 5)] for x, y in coords], 'h': round(height_of(tags), 1),
-                                       'k': tags.get('building', 'yes'), 'n': tags.get('name', '')})
+                self.buildings.append(building_record(coords, tags))
             return
         if any(inside(x, y, STUDY) for x, y in coords):
             hw = tags.get('highway')

@@ -44,42 +44,94 @@ function polygonArea(p: LonLat[]): number {
   return Math.abs(a / 2);
 }
 
+// Schematic land use from named places: [centre, use, spread (m), floor area (m²)]. Its totals per use are the
+// calibration targets: OpenStreetMap footprints decide where floor space is, these totals decide how much.
+const BLOBS: [LonLat, Use, number, number][] = [
+  [[-1.5478, 53.7985], 'work', 380, 2_600_000], [[-1.543, 53.7975], 'retail', 260, 900_000], [[-1.5552, 53.8065], 'campus', 260, 650_000],
+  [[-1.549, 53.8041], 'campus', 160, 260_000], [[-1.5521, 53.8017], 'health', 120, 160_000], [[-1.5205, 53.8078], 'health', 150, 200_000],
+  [[-1.5635, 53.8125], 'home', 420, 1_100_000], [[-1.578, 53.8195], 'home', 380, 700_000], [[-1.556, 53.789], 'home', 330, 420_000],
+  [[-1.531, 53.7845], 'home', 380, 520_000], [[-1.525, 53.8015], 'home', 330, 480_000], [[-1.5835, 53.7975], 'home', 380, 620_000],
+  [[-1.5328, 53.7918], 'home', 250, 260_000], [[-1.573, 53.8028], 'work', 300, 380_000],
+];
+const USES: Use[] = ['home', 'work', 'retail', 'campus', 'health'];
+/** Outbuildings and car parks hold no people. */
+const EMPTY_KINDS = new Set(['garage', 'garages', 'shed', 'parking', 'roof', 'carport', 'hut', 'greenhouse', 'storage_tank', 'bunker', 'construction', 'ruins']);
+
+function addBlobs(floor: Record<Use, Float64Array>, only?: Use) {
+  for (let i = 0; i < CELLS; i++) {
+    const c = cellCentre(i);
+    for (const [at, use, sigma, total] of BLOBS) {
+      if (only && use !== only) continue;
+      const d = distanceMetres(c, at);
+      floor[use][i] += (total / (2 * Math.PI * sigma * sigma)) * Math.exp(-(d * d) / (2 * sigma * sigma)) * CELL_M * CELL_M;
+    }
+  }
+}
+
+function insidePolygon(p: LonLat, poly: LonLat[]) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    if ((poly[i][1] > p[1]) !== (poly[j][1] > p[1]) && p[0] < ((poly[j][0] - poly[i][0]) * (p[1] - poly[i][1])) / (poly[j][1] - poly[i][1]) + poly[i][0]) inside = !inside;
+  }
+  return inside;
+}
+/** Grid cells under a footprint with the share of the footprint in each, sampled every 25 m. */
+function footprintCells(poly: LonLat[]): [number, number][] {
+  const xs = poly.map((q) => q[0]);
+  const ys = poly.map((q) => q[1]);
+  const stepX = GRID.dLon / 4;
+  const stepY = GRID.dLat / 4;
+  const hits = new Map<number, number>();
+  let n = 0;
+  for (let x = Math.min(...xs) + stepX / 2; x < Math.max(...xs); x += stepX) {
+    for (let y = Math.min(...ys) + stepY / 2; y < Math.max(...ys); y += stepY) {
+      if (!insidePolygon([x, y], poly)) continue;
+      n++;
+      const c = cellOf([x, y]);
+      if (c >= 0) hits.set(c, (hits.get(c) ?? 0) + 1);
+    }
+  }
+  return n ? [...hits].map(([c, k]) => [c, k / n] as [number, number]) : [];
+}
+
 let landUse: LandUse | undefined;
 function loadLandUse(): LandUse {
   if (landUse) return landUse;
   const floor = { home: new Float64Array(CELLS), work: new Float64Array(CELLS), retail: new Float64Array(CELLS), campus: new Float64Array(CELLS), health: new Float64Array(CELLS) };
   const file = join(process.cwd(), 'public', 'data', 'leeds', 'buildings.json');
-  if (existsSync(file)) {
-    const data = JSON.parse(readFileSync(file, 'utf8')) as { buildings: { p: LonLat[]; h: number; k: string }[] };
+  if (process.env.CITYZERO_LEEDS_DATA !== 'schematic' && existsSync(file)) {
+    const data = JSON.parse(readFileSync(file, 'utf8')) as { buildings: { p: LonLat[]; h: number; k: string; t?: string }[] };
     const cells = new Int32Array(data.buildings.length);
     data.buildings.forEach((b, i) => {
       const cx = b.p.reduce((s, q) => s + q[0], 0) / b.p.length;
       const cy = b.p.reduce((s, q) => s + q[1], 0) / b.p.length;
       const cell = cellOf([cx, cy]);
       cells[i] = cell;
-      if (cell < 0) return;
-      const area = polygonArea(b.p) * Math.max(1, Math.round(b.h / 3.2));
-      const use = USE_OF[b.k];
-      if (use) floor[use][cell] += area;
-      else { floor.work[cell] += area * 0.45; floor.home[cell] += area * 0.4; floor.retail[cell] += area * 0.15; }
+      const kind = b.t ?? b.k;
+      if (EMPTY_KINDS.has(kind)) return;
+      const footprint = polygonArea(b.p);
+      const area = footprint * Math.max(1, Math.round(b.h / 3.2));
+      const use = USE_OF[kind];
+      // Large footprints (hospital blocks, shopping centres) spread over every grid cell they cover.
+      const share = footprint > 2500 ? footprintCells(b.p) : cell >= 0 ? [[cell, 1]] as [number, number][] : [];
+      for (const [c, w] of share) {
+        if (use) floor[use][c] += area * w;
+        else { floor.work[c] += area * w * 0.45; floor.home[c] += area * w * 0.4; floor.retail[c] += area * w * 0.15; }
+      }
     });
+    // Rescale each use to the calibrated total.
+    for (const use of USES) {
+      const target = BLOBS.filter((b) => b[1] === use).reduce((t, b) => t + b[3], 0);
+      const have = floor[use].reduce((t, v) => t + v, 0);
+      // Hospitals and campuses are often tagged only on a few buildings: a big stretch would pile a whole
+      // use into one block, so beyond 3x the schematic blobs place that use instead.
+      if (have * 3 < target) { floor[use].fill(0); addBlobs(floor, use); continue; }
+      const k = target / have;
+      for (let i = 0; i < CELLS; i++) floor[use][i] *= k;
+    }
     landUse = { floor, buildingCells: cells, buildingCount: data.buildings.length, source: 'openstreetmap' };
   } else {
-    // Schematic land use from named places when building footprints are not available.
-    const blobs: [LonLat, Use, number, number][] = [
-      [[-1.5478, 53.7985], 'work', 380, 2_600_000], [[-1.543, 53.7975], 'retail', 260, 900_000], [[-1.5552, 53.8065], 'campus', 260, 650_000],
-      [[-1.549, 53.8041], 'campus', 160, 260_000], [[-1.5521, 53.8017], 'health', 120, 160_000], [[-1.5205, 53.8078], 'health', 150, 200_000],
-      [[-1.5635, 53.8125], 'home', 420, 1_100_000], [[-1.578, 53.8195], 'home', 380, 700_000], [[-1.556, 53.789], 'home', 330, 420_000],
-      [[-1.531, 53.7845], 'home', 380, 520_000], [[-1.525, 53.8015], 'home', 330, 480_000], [[-1.5835, 53.7975], 'home', 380, 620_000],
-      [[-1.5328, 53.7918], 'home', 250, 260_000], [[-1.573, 53.8028], 'work', 300, 380_000],
-    ];
-    for (let i = 0; i < CELLS; i++) {
-      const c = cellCentre(i);
-      for (const [at, use, sigma, total] of blobs) {
-        const d = distanceMetres(c, at);
-        floor[use][i] += (total / (2 * Math.PI * sigma * sigma)) * Math.exp(-(d * d) / (2 * sigma * sigma)) * CELL_M * CELL_M;
-      }
-    }
+    addBlobs(floor);
     landUse = { floor, buildingCells: new Int32Array(0), buildingCount: 0, source: 'schematic' };
   }
   return landUse;
@@ -153,11 +205,29 @@ const DEFENDED = (p: LonLat) => p[0] > -1.5585 && p[0] < -1.528;
 // ---------------------------------------------------------------------------
 // Network-wide caches
 
+/** The River Aire's course: the mapped OpenStreetMap river when available, else the approximate line. */
+function riverLines(): LonLat[][] {
+  const file = join(process.cwd(), 'public', 'data', 'leeds', 'context.json');
+  if (process.env.CITYZERO_LEEDS_DATA !== 'schematic' && existsSync(file)) {
+    const ctx = JSON.parse(readFileSync(file, 'utf8')) as { waterways?: { n: string; k: string; p: LonLat[] }[] };
+    const aire = (ctx.waterways ?? []).filter((w) => w.k === 'river' && /aire/i.test(w.n) && w.p.length > 1).map((w) => w.p);
+    if (aire.length) return aire;
+  }
+  return [RIVER_AIRE as LonLat[]];
+}
+
 let riverDistance: Float64Array | undefined;
+/** Background flow as a share of capacity at the peak hour, by road class (residential streets and service roads carry little through traffic). */
+const BACKGROUND: Record<string, number> = { motorway: 0.78, trunk: 0.78, primary: 0.78, secondary: 0.74, tertiary: 0.62, local: 0.14, service: 0.04 };
 function riverDistances(): Float64Array {
   if (riverDistance) return riverDistance;
   riverDistance = new Float64Array(CELLS);
-  for (let i = 0; i < CELLS; i++) riverDistance[i] = distanceToPolyline(cellCentre(i), RIVER_AIRE);
+  const lines = riverLines();
+  for (let i = 0; i < CELLS; i++) {
+    let d = Infinity;
+    for (const line of lines) d = Math.min(d, distanceToPolyline(cellCentre(i), line));
+    riverDistance[i] = d;
+  }
   return riverDistance;
 }
 /** Simple ground-height proxy (m above river): the Aire valley rises steadily away from the water. */
@@ -263,7 +333,7 @@ function simulate(s: Scenario): Model {
 
   // Background traffic on every vehicle edge.
   const traffic = sunday(s, profile('traffic', s));
-  for (const e of carEdges) volume[e] = net.edgeCapacity[e] * traffic * (net.classes[net.edgeClass[e]] === 'local' ? 0.45 : 0.78);
+  for (const e of carEdges) volume[e] = net.edgeCapacity[e] * traffic * (BACKGROUND[net.classes[net.edgeClass[e]]] ?? 0.45);
 
   // Event car trips between the venue and the city's gateways.
   const parkAndRide = hasIntervention(s, 'park-and-ride');
@@ -437,6 +507,7 @@ function cellNodes() {
 const OD_PAIRS: [string, string][] = [
   ['leeds-station', 'lgi'], ['leeds-station', 'st-james'], ['headingley-village', 'hunslet'], ['armley', 'arena'],
   ['kirkstall', 'trinity'], ['elland-road', 'millennium-square'], ['hyde-park', 'royal-armouries'], ['burmantofts', 'holbeck'],
+  ['kirkgate-market', 'uni-leeds'], ['bus-station', 'lgi'], ['kirkstall-road', 'briggate'],
 ];
 
 function score(model: Model): Scorecard {

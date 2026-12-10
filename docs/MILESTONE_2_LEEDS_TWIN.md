@@ -28,7 +28,7 @@ the production domain is public.
 | Area | What exists | Where |
 | --- | --- | --- |
 | 3D Leeds | deck.gl 3D map: extruded buildings, roads coloured by congestion, River Aire and canal, flood water, place labels, guided camera fly-through, hotspot pulses | `src/components/twin/twin-map.tsx`, `map-data.ts` |
-| City data | OpenStreetMap pipeline (Geofabrik extract → buildings, water, parks and a routable street graph); built-in schematic Leeds street model and procedural massing with real landmarks as fallback | `scripts/fetch-leeds-osm.sh`, `scripts/build-leeds-data.py`, `src/leeds/` |
+| City data | OpenStreetMap pipeline (BBBike or Geofabrik extract → buildings incl. multipolygons, landmarks, water, parks and a routable street graph), built and committed; built-in schematic Leeds street model and procedural massing with real landmarks as fallback | `scripts/fetch-leeds-osm.sh`, `scripts/build-leeds-data.py`, `src/leeds/` |
 | Mobility engine | 100 m grid; land use; hourly profiles for weekday/Saturday/Sunday; events (open day, match day, roadworks, arena concert, Christmas market, River Aire flood); BPR congestion; flood depth; hotspots; scorecard (people, peak crowd, delay, 8-minute ambulance cover, congested/closed km, flooded buildings, CO₂) | `src/mobility/engine.ts`, `scenario.ts`, `types.ts` |
 | Routing | A* on a compact street graph for drive, bus, cycle, walk, step-free and ambulance; compares the usual route under today's conditions with the condition-aware route and explains the difference | `src/mobility/network.ts`, `routing.ts`, `engine.ts` (`planRoute`) |
 | What-if planning | Flood defences, park & ride, staggered exit, bus priority and signed diversions, each measured by re-simulation; before/after scorecard | `engine.ts` (`suggestInterventions`), dashboard |
@@ -74,12 +74,18 @@ The app picks up `public/data/leeds/*.json` and `data/leeds/network.json` automa
 
 ## Limits and open items
 
-- **Real OSM data was not built in this environment.** The Overpass API refused the
-  session's address, and the Geofabrik download is reset by the network path (60
-  retries over an hour all failed). The
-  dashboard shows "Leeds street model": the schematic network and procedural buildings,
-  with landmarks at approximate positions. Run the fetch script on an ordinary
-  connection to switch to real footprints and streets.
+- **Map data is a BBBike OpenStreetMap extract of Leeds** (`Leeds.osm.pbf`, downloaded
+  December 2026; Geofabrik and Overpass were unreachable from this environment). The build
+  gives 31,195 building footprints with mapped heights (Bridgewater Place 112 m, Altus
+  House 114 m, Sky Plaza 106 m), a 40,597-edge street graph, the River Aire, canal, water
+  bodies and parks. Map data (c) OpenStreetMap contributors, ODbL; the dashboard shows the
+  credit on the map. Buildings without a mapped height use a height for their type.
+- **Calibration on real data.** Floor space per land use is scaled to the same city totals
+  as the schematic model, so footprints decide *where* people are, not how many. Large
+  footprints are spread over every grid cell they cover. Residential and service streets
+  carry less background traffic than main roads. Flood distances use the mapped River Aire.
+  `CITYZERO_LEEDS_DATA=schematic` forces the schematic model.
+- **The demo video predates the real map**; its on-screen figures come from the schematic model.
 - **The AI model path is verified only with a stubbed transport.** In this environment,
   requests to GitHub Models get a placeholder `OK` from the network layer, so the
   dashboard reports "Agents · built-in rules", and answers come from the rule-based agents.
