@@ -16,7 +16,12 @@ asked for "all these features":
 
 The user chose OpenAI-compatible agents served free through GitHub Models, with the
 existing deterministic engine as the only source of truth. No paid service was
-activated and nothing was deployed externally.
+activated.
+
+Later the same day the user asked for a Vercel deployment. Production is live at
+https://cityzero.vercel.app (Vercel project `cityzero`, free Hobby plan), built from the
+`leeds-digital-twin` branch. Vercel Authentication still protects preview deployments;
+the production domain is public.
 
 ## Delivered
 
@@ -41,6 +46,9 @@ activated and nothing was deployed externally.
 | `CITYZERO_AI_BASE_URL` | Default `https://models.github.ai/inference` (or `https://api.openai.com/v1` with only `OPENAI_API_KEY`) |
 | `CITYZERO_AI_MODEL` | Default `openai/gpt-4.1-mini` on GitHub Models |
 | `CITYZERO_AI_DISABLED=1` | Force the rule-based agents |
+
+On Vercel, add the model key under Project → Settings → Environment Variables and redeploy;
+until then the live site uses the rule-based agents.
 
 To build real OpenStreetMap data: `pip install osmium`, then `bash scripts/fetch-leeds-osm.sh`.
 The app picks up `public/data/leeds/*.json` and `data/leeds/network.json` automatically.
