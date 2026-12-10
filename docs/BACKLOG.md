@@ -13,7 +13,7 @@ Updated: 2026-12-10. Owner and prioritisation authority: Chief Engineering Orche
 | M2-04 OpenAI-compatible agents and fallback | High | Done (model path stub-verified) | Tool-loop, rejection and fallback tests; live GitHub Models call blocked by this environment's network layer |
 | M2-05 3D dashboard | High | Done | 7/7 Playwright scenarios; screenshot review |
 | M2-06 Council briefing | Medium | Done | Briefing test |
-| M2-07 Demo video (3–5 min) | High | In progress | `npm run demo:record` |
+| M2-07 Demo video (3–5 min) | High | Done | Narrated walkthrough recorded from the production build with `npm run demo:record`; dry run and recording had no page errors |
 | M2-08 Calibrate against Leeds counts / census / flood maps | Proposal | Not scheduled | Needs data sources and user approval |
 
 

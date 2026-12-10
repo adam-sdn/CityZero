@@ -6,6 +6,7 @@ Updated: 2026-12-10. Maintained by the Chief Engineering Orchestrator.
 - Evidence: 82/82 Node tests, 7/7 browser scenarios, typecheck and production build pass.
 - Blocked in this environment: the OpenStreetMap download and live GitHub Models calls.
   The app runs on its built-in Leeds street model with rule-based agents until those work.
+- Demo video (M2-07) recorded from the final product; output in `demo/output/`.
 - See `MILESTONE_2_LEEDS_TWIN.md`. The Milestone 1 status below is historical.
 
 **Current: engineering review complete.** All five approved corrections are accepted after independent QA. No confirmed critical/high local finding remains open. Evidence: 62 Node tests, six browser scenarios, typecheck and production build. See `ENGINEERING_REVIEW.md` and `ACHIEVEMENTS.md`.

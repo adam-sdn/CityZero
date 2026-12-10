@@ -31,7 +31,7 @@ activated and nothing was deployed externally.
 | Council briefing | Situation, impact, hotspots and measured fixes in Markdown, from engine figures only, with a disclaimer; the model may reword but not add facts | `src/agents/briefing.ts` |
 | API | `GET /api/twin/network`, `POST /api/twin/{snapshot,route,suggest,assistant,briefing}`; origin, media type, size and schema checks | `src/app/api/twin/`, `src/application/twin-http.ts` |
 | Dashboard | `/` Leeds twin (scenarios, time slider and time-lapse, event editor, fixes, map layers, scorecard, chat, route planner, briefing, agent feed, hotspots). The Milestone 1 command centre moves to `/operations` | `src/components/twin/`, `src/app/page.tsx`, `src/app/operations/` |
-| Demo video | Scripted Playwright recording of the product, with captions and narration script | `scripts/demo/` (`npm run demo:record`) |
+| Demo video | Narrated walkthrough of the final product (about 4¾ minutes, 1080p, 30 fps), recorded from the real app on a virtual clock so the 3D map plays smoothly; on-screen captions, an SRT subtitle file, a timed narration script and a poster frame. `-- --dry` checks a storyboard in a few minutes without encoding | `scripts/demo/` (`npm run demo:record`), output in `demo/output/` (not committed) |
 
 ## Configuration
 
@@ -60,11 +60,15 @@ The app picks up `public/data/leeds/*.json` and `data/leeds/network.json` automa
 - Manual browser pass with screenshots of every feature, with no page errors.
 - OSM pipeline: verified end to end on a synthetic OSM extract. Conversion, the engine
   loading `openstreetmap` data, routing and step-free avoidance of steps all work.
+- Demo: a dry run of every scene and the full recording finished with no page errors.
+  The recording found and fixed a defect: clicking a what-if switch focused its hidden
+  checkbox and scrolled the whole dashboard out of place.
 
 ## Limits and open items
 
 - **Real OSM data was not built in this environment.** The Overpass API refused the
-  session's address, and the Geofabrik download is reset by the network path. The
+  session's address, and the Geofabrik download is reset by the network path (60
+  retries over an hour all failed). The
   dashboard shows "Leeds street model": the schematic network and procedural buildings,
   with landmarks at approximate positions. Run the fetch script on an ordinary
   connection to switch to real footprints and streets.
